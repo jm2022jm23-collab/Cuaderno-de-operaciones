@@ -1,0 +1,3826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuaderno de Mates — Multiplicación y División Paso a Paso</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Librería SheetJS para generación nativa de archivos Excel (.xlsx) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- Tipografías educativas y monoespaciadas tabulares -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --grid-line: rgba(147, 197, 253, 0.34);
+      --margin-line: rgba(244, 63, 94, 0.28);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+
+    .font-math {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hoja de cuaderno cuadriculado escolar */
+    .notebook-paper {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 26px 26px;
+      position: relative;
+    }
+
+    .notebook-paper::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 24px;
+      width: 2px;
+      background-color: var(--margin-line);
+      pointer-events: none;
+    }
+
+    @media (min-width: 640px) {
+      .notebook-paper::before {
+        left: 38px;
+      }
+    }
+
+    /* Encuadernación en espiral superior */
+    .spiral-ring {
+      width: 14px;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #cbd5e1 0%, #64748b 55%, #334155 100%);
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.25);
+      position: relative;
+    }
+
+    .spiral-ring::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background-color: #cbd5e1;
+      border: 2px solid #94a3b8;
+    }
+
+    /* Cajón español de división (|___) */
+    .div-box-divisor {
+      border-left: 3px solid #1e293b;
+      border-bottom: 3px solid #1e293b;
+    }
+
+    .div-box-quotient {
+      border-left: 3px solid #1e293b;
+    }
+
+    /* Arco superior sobre cifras tomadas del dividendo */
+    .quotient-arc {
+      border-top: 3px solid #e11d48;
+      border-left: 2px solid #e11d48;
+      border-right: 2px solid #e11d48;
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+      height: 10px;
+      margin-bottom: 2px;
+    }
+
+    /* Animaciones suaves */
+    @keyframes popIn {
+      0% { transform: scale(0.72); opacity: 0.3; }
+      70% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shakeCell {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes sparkleGlow {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); background-color: #fef3c7; }
+      50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); background-color: #fde68a; }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+
+    @keyframes pointerFloat {
+      0%, 100% { transform: translate(0, 0) rotate(-8deg); }
+      50% { transform: translate(3px, -5px) rotate(-2deg); }
+    }
+
+    .animate-pop {
+      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .animate-shake {
+      animation: shakeCell 0.34s ease-in-out;
+    }
+
+    .animate-sparkle {
+      animation: sparkleGlow 0.75s ease-out;
+    }
+
+    /* Enfoque spotlight del tutorial */
+    .tutorial-spotlight {
+      position: relative;
+      z-index: 45 !important;
+      outline: 4px solid #f59e0b !important;
+      outline-offset: 3px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.42), 0 10px 25px rgba(245, 158, 11, 0.4) !important;
+      border-radius: 14px;
+      transition: all 0.3s ease;
+    }
+
+    /* Puntero animado del tutorial */
+    #tutorial-pointer {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      transition: top 0.42s cubic-bezier(0.22, 1, 0.36, 1), left 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    #tutorial-pointer-inner {
+      animation: pointerFloat 1.2s ease-in-out infinite;
+      filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.32));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- PANTALLA OBLIGATORIA DE IDENTIFICACIÓN DEL ALUMNO (NOMBRE DE PILA SIN APELLIDOS) -->
+  <div id="welcome-student-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="welcome-modal-title">
+    <div class="bg-white rounded-3xl border-2 border-indigo-200 shadow-2xl max-w-md w-full overflow-hidden animate-pop">
+      <!-- Franja decorativa tipo cuaderno -->
+      <div class="bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-600 px-6 py-5 text-white text-center space-y-1.5">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-3xl shadow-inner">
+          📓
+        </div>
+        <h2 id="welcome-modal-title" class="font-display text-xl sm:text-2xl font-bold tracking-tight">
+          ¡Bienvenido/a a Cuaderno de Mates!
+        </h2>
+        <p class="text-xs sm:text-sm text-indigo-100 font-medium">
+          Antes de empezar, escribe tu nombre para preparar tu cuaderno.
+        </p>
+      </div>
+
+      <form id="welcome-student-form" class="p-6 space-y-4" novalidate>
+        <div class="space-y-1.5">
+          <label for="welcome-student-input" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600">
+            Tu nombre de pila <span class="text-rose-600">(sin apellidos)</span>
+          </label>
+          <input
+            id="welcome-student-input"
+            type="text"
+            maxlength="25"
+            autocomplete="off"
+            autocapitalize="words"
+            spellcheck="false"
+            placeholder="Ej. Lucía, Mateo, Sofía..."
+            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-indigo-600 focus:outline-hidden text-lg font-extrabold text-slate-800 placeholder:font-medium placeholder:text-slate-400 transition"
+          />
+          <p class="text-[11px] sm:text-xs text-slate-500 font-semibold flex items-center gap-1.5">
+            <span>ℹ️</span>
+            <span>Escribe solo tu primer nombre, sin espacios ni apellidos.</span>
+          </p>
+        </div>
+
+        <div id="welcome-student-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-rose-700 flex items-start gap-2">
+          <span>⚠️</span>
+          <span id="welcome-student-error-text">Por favor, escribe tu nombre de pila sin apellidos.</span>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-sm sm:text-base font-extrabold shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>🚀</span>
+          <span>Entrar al cuaderno</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PUNTERO ANIMADO PARA EL TUTORIAL DE AUTOEJECUCIÓN -->
+  <div id="tutorial-pointer" class="hidden opacity-0" aria-hidden="true">
+    <div id="tutorial-pointer-inner" class="flex items-center gap-1">
+      <span class="text-3xl sm:text-4xl select-none">✍️</span>
+      <span id="tutorial-pointer-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold shadow-md whitespace-nowrap"></span>
+    </div>
+  </div>
+
+  <!-- CABECERA PRINCIPAL -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- Marca y título -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center text-xl sm:text-2xl shadow-sm">
+          📓
+        </div>
+        <div>
+          <h1 class="font-display text-base sm:text-xl font-bold text-slate-800 leading-tight">
+            Cuaderno de Mates
+          </h1>
+          <p class="text-[11px] sm:text-xs font-semibold text-slate-500">
+            Multiplicación y división paso a paso
+          </p>
+        </div>
+      </div>
+
+      <!-- Controles globales: Alumno, Tutorial Auto, Excel de resultados y Sonido -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <button
+          id="btn-student-badge"
+          type="button"
+          title="Cambiar nombre del alumno/a"
+          class="hidden px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs sm:text-sm font-extrabold transition items-center gap-1.5 cursor-pointer"
+        >
+          <span>👋</span>
+          <span id="header-student-name">Alumno/a</span>
+        </button>
+
+        <button
+          id="btn-tutorial-auto"
+          type="button"
+          class="px-3 sm:px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs sm:text-sm font-extrabold shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>🎓</span>
+          <span>Tutorial Auto</span>
+        </button>
+
+        <button
+          id="btn-export-results"
+          type="button"
+          title="Ver resultados de las prácticas y descargar en Excel"
+          class="px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>📥</span>
+          <span>Excel</span>
+          <span id="results-count-badge" class="px-1.5 py-0.2 rounded-full bg-white/25 text-white text-[11px] font-black">0</span>
+        </button>
+
+        <span
+          id="drive-sync-pill"
+          title="Estado de guardado automático en Google Drive"
+          class="hidden px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-extrabold items-center gap-1"
+        >
+          <span>☁️</span>
+          <span id="drive-sync-pill-text">Drive Auto</span>
+        </span>
+
+        <button
+          id="btn-sound"
+          type="button"
+          title="Activar o silenciar sonidos"
+          class="px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer"
+        >
+          <span id="sound-icon">🔊</span>
+          <span class="hidden md:inline" id="sound-label">Sonido ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- PANEL FLOTANTE DEL TUTORIAL DE AUTOEJECUCIÓN (OCULTO POR DEFECTO) -->
+  <section id="tutorial-panel" class="hidden bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border-b-2 border-amber-300 shadow-md relative z-40">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 space-y-2.5">
+      <!-- Fila superior: Selector de lecciones + botón cerrar -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-900 mr-1">🎓 Lecciones:</span>
+          <button type="button" data-lesson="tour" class="tutorial-lesson-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer">
+            🧭 Cómo usar la app
+          </button>
+          <button type="button" data-lesson="mul1" class="tutorial-lesson-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer">
+            ✖️ Multiplicar (1 cifra)
+          </button>
+          <button type="button" data-lesson="mul2" class="tutorial-lesson-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer">
+            ✖️ Multiplicar (2 cifras)
+          </button>
+          <button type="button" data-lesson="div1" class="tutorial-lesson-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer">
+            ➗ Dividir (1 cifra)
+          </button>
+          <button type="button" data-lesson="div2" class="tutorial-lesson-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer">
+            ➗ Dividir (2 cifras)
+          </button>
+        </div>
+
+        <button
+          id="btn-tutorial-exit"
+          type="button"
+          class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold transition cursor-pointer"
+        >
+          ✕ Salir del tutorial
+        </button>
+      </div>
+
+      <!-- Fila central: Narración del paso + progreso -->
+      <div class="bg-white/95 rounded-xl border border-amber-200 p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="space-y-1 flex-1">
+          <div class="flex items-center gap-2">
+            <span id="tutorial-step-badge" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-extrabold">
+              Paso 1 de 6
+            </span>
+            <span id="tutorial-lesson-title" class="text-xs font-bold text-slate-500">
+              Recorrido por la aplicación
+            </span>
+          </div>
+          <p id="tutorial-narration" class="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed">
+            Observa cómo funciona cada herramienta del cuaderno.
+          </p>
+        </div>
+
+        <!-- Controles de reproducción -->
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button
+            id="btn-tut-prev"
+            type="button"
+            title="Paso anterior"
+            class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition cursor-pointer"
+          >
+            ⏮️ Anterior
+          </button>
+          <button
+            id="btn-tut-playpause"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-2xs transition cursor-pointer"
+          >
+            ⏸️ Pausar
+          </button>
+          <button
+            id="btn-tut-next"
+            type="button"
+            title="Siguiente paso"
+            class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition cursor-pointer"
+          >
+            ⏭️ Siguiente
+          </button>
+
+          <!-- Selector de velocidad -->
+          <div class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 ml-1">
+            <button type="button" data-speed="slow" class="tut-speed-btn px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer">
+              🐢 Lento
+            </button>
+            <button type="button" data-speed="normal" class="tut-speed-btn px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer">
+              🐇 Normal
+            </button>
+            <button type="button" data-speed="fast" class="tut-speed-btn px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer">
+              ⚡ Rápido
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de progreso y botón final de práctica -->
+      <div class="flex items-center gap-3">
+        <div class="flex-1 h-2 bg-amber-200/70 rounded-full overflow-hidden">
+          <div id="tutorial-progress-bar" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <button
+          id="btn-tut-practice-now"
+          type="button"
+          class="hidden px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition cursor-pointer animate-pop"
+        >
+          ✍️ Practicar un ejercicio igual ahora
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
+
+    <!-- BARRA DE CONFIGURACIÓN DE LA OPERACIÓN -->
+    <section id="toolbar-controls" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-3 sm:p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+
+        <!-- 1. Selector de Operación -->
+        <div id="ctrl-operation" class="space-y-1">
+          <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            1. Operación
+          </span>
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button
+              id="btn-op-mul"
+              type="button"
+              class="py-2 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <span>✖️</span>
+              <span>Multiplicar</span>
+            </button>
+            <button
+              id="btn-op-div"
+              type="button"
+              class="py-2 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <span>➗</span>
+              <span>Dividir</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Selector de Cifras (1 o 2 cifras) -->
+        <div id="ctrl-digits" class="space-y-1">
+          <span id="label-digits-role" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            2. Multiplicador
+          </span>
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button
+              id="btn-digits-1"
+              type="button"
+              class="py-2 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition cursor-pointer"
+            >
+              1 cifra
+            </button>
+            <button
+              id="btn-digits-2"
+              type="button"
+              class="py-2 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition cursor-pointer"
+            >
+              2 cifras
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Selector de Modo de Aprendizaje -->
+        <div id="ctrl-mode" class="space-y-1">
+          <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            3. Modo de trabajo
+          </span>
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button
+              id="btn-mode-step"
+              type="button"
+              class="py-2 px-2 rounded-lg text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <span>👣</span>
+              <span>Paso a paso</span>
+            </button>
+            <button
+              id="btn-mode-free"
+              type="button"
+              class="py-2 px-2 rounded-lg text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <span>✍️</span>
+              <span>Libre</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4. Acciones sobre el ejercicio -->
+        <div id="ctrl-actions" class="space-y-1">
+          <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            4. Ejercicio
+          </span>
+          <div class="flex items-center gap-1.5">
+            <button
+              id="btn-new-exercise"
+              type="button"
+              class="flex-1 py-2 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-2xs transition flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <span>🎲</span>
+              <span>Nuevo</span>
+            </button>
+            <button
+              id="btn-custom-open"
+              type="button"
+              title="Escribir mis propios números"
+              class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <span>✏️</span>
+              <span class="hidden xl:inline">Elegir</span>
+            </button>
+            <button
+              id="btn-reset-exercise"
+              type="button"
+              title="Borrar y empezar de cero esta misma cuenta"
+              class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-extrabold transition cursor-pointer"
+            >
+              🔄
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ÁREA DE TRABAJO: CUADERNO + PANEL DEL TUTOR -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+
+      <!-- COLUMNA IZQUIERDA (7 cols): HOJA DEL CUADERNO + TECLADO -->
+      <div class="lg:col-span-7 space-y-4">
+        <div id="notebook-card" class="rounded-2xl border border-slate-300/90 shadow-md overflow-hidden bg-white">
+          <!-- Encuadernación superior en espiral -->
+          <div class="bg-slate-100 border-b border-slate-200 px-6 py-2 flex items-center justify-around">
+            <span class="spiral-ring"></span>
+            <span class="spiral-ring"></span>
+            <span class="spiral-ring"></span>
+            <span class="spiral-ring"></span>
+            <span class="spiral-ring"></span>
+            <span class="spiral-ring"></span>
+            <span class="spiral-ring hidden sm:inline-block"></span>
+            <span class="spiral-ring hidden sm:inline-block"></span>
+          </div>
+
+          <!-- Cabecera de la hoja -->
+          <div class="px-4 sm:px-8 pt-3 pb-2 border-b border-slate-200/80 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2 pl-9 sm:pl-14">
+            <div class="flex items-center gap-2">
+              <span id="sheet-badge" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold">
+                Multiplicación · 1 cifra
+              </span>
+              <span id="sheet-statement" class="font-math text-sm sm:text-base font-extrabold text-slate-700">
+                246 × 3
+              </span>
+            </div>
+
+            <!-- Opción específica para división: mostrar resta intermedia escrita -->
+            <div id="division-options-bar" class="hidden items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer select-none bg-white px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">
+                <input id="chk-show-subtraction" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                <span>Resta escrita</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Cuadrícula matemática interactiva -->
+          <div class="notebook-paper min-h-[290px] sm:min-h-[340px] px-4 sm:px-8 py-6 pl-10 sm:pl-16 flex items-center justify-center overflow-x-auto">
+            <div id="math-grid-container" class="inline-block">
+              <!-- Se renderiza dinámicamente mediante JavaScript -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TECLADO NUMÉRICO INTERACTIVO -->
+        <section id="keypad-section" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3 sm:p-4 space-y-3">
+          <div class="grid grid-cols-5 sm:grid-cols-11 gap-1.5 sm:gap-2">
+            <button type="button" data-digit="1" class="digit-key py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-slate-800 font-math text-lg font-extrabold shadow-2xs transition cursor-pointer">1</button>
+            <button type="button" data-digit="2" class="digit-key py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-slate-800 font-math text-lg font-extrabold shadow-2xs transition cursor-pointer">2</button>
+            <button type="button" data-digit="3" class="digit-key py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-slate-800 font-math text-lg font-extrabold shadow-2xs transition cursor-pointer">3</button>
+            <button type="button" data-digit="4" class="digit-key py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-slate-800 font-math text-lg font-extrabold shadow-2xs transition cursor-pointer">4</button>
+            <button type="button" data-digit="5" class="digit-key py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-slate-800 font-math text-lg font-extrabold shadow-2xs transition cursor-pointer">5</button>
+            <button type="button" data-digit="6" class="digit-key py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-slate-800 font-math text-lg font-extrabold shadow-2xs transition cursor-pointer">6</button>
+            <button type="button" data-digit="7" class="digit-key py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-slate-800 font-math text-lg font-extrabold shadow-2xs transition cursor-pointer">7</button>
+            <button type="button" data-digit="8" class="digit-key py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-slate-800 font-math text-lg font-extrabold shadow-2xs transition cursor-pointer">8</button>
+            <button type="button" data-digit="9" class="digit-key py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-slate-800 font-math text-lg font-extrabold shadow-2xs transition cursor-pointer">9</button>
+            <button type="button" data-digit="0" class="digit-key py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-slate-800 font-math text-lg font-extrabold shadow-2xs transition cursor-pointer">0</button>
+            <button
+              id="btn-backspace"
+              type="button"
+              title="Borrar casilla"
+              class="col-span-5 sm:col-span-1 py-2.5 sm:py-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-base font-extrabold shadow-2xs transition cursor-pointer"
+            >
+              ⌫
+            </button>
+          </div>
+
+          <!-- Botonera contextual según Modo Paso a Paso o Modo Libre -->
+          <div id="step-mode-actions" class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="text-xs text-slate-500 font-semibold">
+              💡 También puedes usar el teclado numérico de tu ordenador.
+            </span>
+            <button
+              id="btn-hint-step"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>💡</span>
+              <span>Pista / Completar paso</span>
+            </button>
+          </div>
+
+          <div id="free-mode-actions" class="hidden flex-wrap items-center justify-end gap-2 pt-1">
+            <button
+              id="btn-free-reveal"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-extrabold transition cursor-pointer"
+            >
+              👀 Ver solución
+            </button>
+            <button
+              id="btn-free-check"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>✅</span>
+              <span>Comprobar resultado</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- COLUMNA DERECHA (5 cols): PANEL DEL TUTOR + AYUDAS -->
+      <aside class="lg:col-span-5 space-y-4">
+        <!-- Tarjeta guía paso a paso -->
+        <section id="tutor-panel" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl shrink-0">
+                🧑‍🏫
+              </div>
+              <div>
+                <h2 id="tutor-title" class="font-display text-base sm:text-lg font-bold text-slate-800">
+                  Guía paso a paso
+                </h2>
+                <p id="tutor-subtitle" class="text-xs font-semibold text-slate-500">
+                  Escribe en la casilla iluminada
+                </p>
+              </div>
+            </div>
+            <span id="step-counter-pill" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">
+              Paso 1/4
+            </span>
+          </div>
+
+          <!-- Barra de progreso del ejercicio -->
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="exercise-progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <!-- Mensaje pedagógico principal -->
+          <div id="tutor-message" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-sm text-slate-700 leading-relaxed">
+            Cargando ejercicio...
+          </div>
+
+          <!-- Acción rápida para coger cifras en el paso 0 de división -->
+          <div id="take-digits-action" class="hidden">
+            <button
+              id="btn-take-digits"
+              type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>⌒</span>
+              <span id="btn-take-digits-text">Coger cifras del dividendo</span>
+            </button>
+          </div>
+
+          <!-- Banner de retroalimentación (errores suaves o logros) -->
+          <div id="feedback-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-start gap-2"></div>
+        </section>
+
+        <!-- Tarjeta de tabla de ayuda del divisor (visible solo en División) -->
+        <section id="divisor-table-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <button
+            id="btn-toggle-divisor-table"
+            type="button"
+            class="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-left transition cursor-pointer"
+          >
+            <span class="text-xs sm:text-sm font-extrabold text-slate-700 flex items-center gap-2">
+              <span>📋</span>
+              <span id="divisor-table-title">Tabla de ayuda del divisor</span>
+            </span>
+            <span id="divisor-table-arrow" class="text-xs font-extrabold text-slate-500">▼ Mostrar</span>
+          </button>
+          <div id="divisor-table-body" class="hidden p-3.5 border-t border-slate-200 grid grid-cols-3 gap-1.5 bg-white">
+            <!-- Rellenado dinámicamente con divisor × 1 .. 9 -->
+          </div>
+        </section>
+
+        <!-- Tarjeta de acceso rápido al progreso de la sesión y Excel -->
+        <section class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl border border-emerald-200/90 p-4 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-emerald-950">
+              📊 Progreso de la sesión
+            </h3>
+            <p id="session-mini-summary" class="text-xs text-emerald-800 mt-0.5 font-medium">
+              0 ejercicios completados. Descarga el informe en Excel al terminar.
+            </p>
+          </div>
+          <button
+            id="btn-open-results-card"
+            type="button"
+            class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-2xs transition shrink-0 cursor-pointer"
+          >
+            Ver / Excel
+          </button>
+        </section>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- MODAL PERSONALIZAR NÚMEROS -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-pop">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modal-title" class="font-display text-lg font-bold text-slate-800">
+          Personalizar operación
+        </h3>
+        <button type="button" id="btn-custom-close" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form id="custom-form" class="p-5 space-y-4">
+        <div>
+          <label id="label-num1" for="input-num1" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+            Primer número
+          </label>
+          <input
+            id="input-num1"
+            type="number"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-hidden font-math text-lg font-bold text-slate-800"
+          />
+        </div>
+
+        <div>
+          <label id="label-num2" for="input-num2" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+            Segundo número
+          </label>
+          <input
+            id="input-num2"
+            type="number"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-hidden font-math text-lg font-bold text-slate-800"
+          />
+        </div>
+
+        <p id="custom-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btn-custom-cancel" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-xs cursor-pointer">
+            Aplicar números
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE RESULTADOS DE PRÁCTICAS Y DESCARGA EN EXCEL -->
+  <div id="results-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl">
+            📊
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-bold text-slate-800">
+              Resultados de las Prácticas
+            </h3>
+            <p class="text-xs text-slate-500 font-semibold">
+              Revisa los ejercicios resueltos por el alumnado y descárgalos en Excel (.xlsx)
+            </p>
+          </div>
+        </div>
+        <button type="button" id="btn-results-close" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+        <!-- Nombre del alumno/a -->
+        <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <label for="input-student-name" class="text-xs font-extrabold uppercase tracking-wider text-indigo-900 shrink-0">
+            👤 Alumno/a (nombre de pila):
+          </label>
+          <input
+            id="input-student-name"
+            type="text"
+            maxlength="25"
+            placeholder="Nombre de pila sin apellidos"
+            class="flex-1 px-3 py-2 rounded-lg bg-white border border-indigo-200 focus:border-indigo-500 focus:outline-hidden text-sm font-bold text-slate-800"
+          />
+        </div>
+
+        <!-- Conexión directa con Google Drive (Google Apps Script) -->
+        <div class="bg-sky-50/80 border border-sky-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-900 flex items-center gap-1.5">
+              <span>☁️</span>
+              <span>Guardado automático en Google Drive (Docente)</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-900 bg-white px-2.5 py-1 rounded-lg border border-sky-200 cursor-pointer select-none">
+                <input id="chk-auto-sync-drive" type="checkbox" checked class="rounded text-sky-600 focus:ring-sky-500 cursor-pointer" />
+                <span>Guardar cada cuenta al terminar</span>
+              </label>
+              <button
+                type="button"
+                id="btn-toggle-drive-help"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-300 text-sky-800 text-xs font-extrabold transition cursor-pointer"
+              >
+                ❓ Cómo vincular mi Drive
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="input-drive-webhook"
+              type="url"
+              placeholder="Pega aquí tu URL de Google Apps Script (https://script.google.com/macros/s/...)"
+              class="flex-1 px-3 py-2 rounded-lg bg-white border border-sky-200 focus:border-sky-500 focus:outline-hidden text-xs sm:text-sm font-semibold text-slate-700"
+            />
+            <button
+              type="button"
+              id="btn-send-drive"
+              class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold shadow-2xs transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              <span>☁️</span>
+              <span>Sincronizar pendientes</span>
+            </button>
+          </div>
+
+          <!-- Guía desplegable de configuración de Google Apps Script -->
+          <div id="drive-help-panel" class="hidden bg-white rounded-xl border border-sky-200 p-3.5 space-y-2.5 text-xs text-slate-700">
+            <p class="font-extrabold text-sky-950">
+              Con este script se creará automáticamente una pestaña (hoja) por cada alumno nuevo dentro del mismo Excel de Google Drive, registrando sus resultados ordenados por fecha:
+            </p>
+            <ol class="list-decimal list-inside space-y-1 font-medium leading-relaxed">
+              <li>Abre <span class="font-bold text-sky-800">script.google.com</span> con tu cuenta de Google y pulsa <b>Nuevo proyecto</b> (si ya lo tenías, pega el nuevo código y pulsa <b>Implementar &gt; Gestionar implementaciones &gt; Editar ✏️ &gt; Nueva versión</b>).</li>
+              <li>Pega este código y pulsa <b>Implementar &gt; Nueva implementación &gt; Aplicación web</b> (Ejecutar como: <i>Yo</i> · Quién tiene acceso: <i>Cualquier usuario</i>):</li>
+            </ol>
+            <div class="relative">
+              <pre id="apps-script-code" class="p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-math text-[11px] overflow-x-auto leading-relaxed">function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var folderName = "Cuaderno de Mates - Resultados";
+    var fileName = "Registro_Cuaderno_Mates";
+
+    var folders = DriveApp.getFoldersByName(folderName);
+    var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+
+    var files = folder.getFilesByName(fileName);
+    var ss;
+    var isNewFile = false;
+    if (files.hasNext()) {
+      ss = SpreadsheetApp.open(files.next());
+    } else {
+      ss = SpreadsheetApp.create(fileName);
+      DriveApp.getFileById(ss.getId()).moveTo(folder);
+      isNewFile = true;
+    }
+
+    // Hoja inicial de resumen general por alumno
+    var summarySheet = ss.getSheetByName("Resumen General");
+    if (!summarySheet) {
+      summarySheet = isNewFile ? ss.getActiveSheet() : ss.insertSheet("Resumen General", 0);
+      summarySheet.setName("Resumen General");
+    }
+    if (summarySheet.getLastRow() === 0) {
+      summarySheet.appendRow(["Alumno/a", "Última Fecha", "Total Cuentas", "Sin Ayudas", "Errores Totales", "Pistas Usadas"]);
+      summarySheet.getRange(1, 1, 1, 6).setFontWeight("bold").setBackground("#dbeafe");
+      summarySheet.setFrozenRows(1);
+    }
+
+    var records = data.records || [];
+    var touchedStudents = {};
+
+    records.forEach(function(r) {
+      var rawName = (r.studentName || data.studentName || "Alumno").toString().trim();
+      var cleanSheetName = rawName.replace(/[\\\/\?\*\[\]:]/g, "").substring(0, 31) || "Alumno";
+
+      // Buscar pestaña existente del alumno (sin distinguir mayúsculas/minúsculas)
+      var studentSheet = null;
+      var sheets = ss.getSheets();
+      for (var i = 0; i < sheets.length; i++) {
+        if (sheets[i].getName().toLowerCase() === cleanSheetName.toLowerCase()) {
+          studentSheet = sheets[i];
+          break;
+        }
+      }
+
+      // Si es un alumno nuevo, crear su propia hoja en el Excel
+      if (!studentSheet) {
+        studentSheet = ss.insertSheet(cleanSheetName);
+      }
+
+      if (studentSheet.getLastRow() === 0) {
+        studentSheet.appendRow(["Fecha", "Hora", "Operación", "Nivel", "Cuenta", "Resultado", "Modo", "Errores", "Pistas", "Tiempo (s)", "Valoración"]);
+        studentSheet.getRange(1, 1, 1, 11).setFontWeight("bold").setBackground("#e0e7ff");
+        studentSheet.setFrozenRows(1);
+      }
+
+      studentSheet.appendRow([
+        r.date,
+        r.time,
+        r.operation,
+        r.level,
+        r.statement,
+        r.result,
+        r.mode,
+        r.mistakes,
+        r.hints,
+        r.durationSec,
+        r.rating
+      ]);
+
+      touchedStudents[studentSheet.getName()] = studentSheet;
+    });
+
+    // Ordenar por Fecha y Hora y actualizar la fila del alumno en Resumen General
+    Object.keys(touchedStudents).forEach(function(sName) {
+      var sSheet = touchedStudents[sName];
+      var lastRow = sSheet.getLastRow();
+      if (lastRow > 2) {
+        sSheet.getRange(2, 1, lastRow - 1, 11).sort([
+          { column: 1, ascending: true },
+          { column: 2, ascending: true }
+        ]);
+      }
+
+      var dataRows = sSheet.getRange(2, 1, lastRow - 1, 11).getValues();
+      var totalCount = dataRows.length;
+      var cleanCount = 0;
+      var totalErr = 0;
+      var totalHnt = 0;
+      var lastDate = "";
+
+      for (var j = 0; j < dataRows.length; j++) {
+        lastDate = dataRows[j][0];
+        var errs = Number(dataRows[j][7]) || 0;
+        var hnts = Number(dataRows[j][8]) || 0;
+        totalErr += errs;
+        totalHnt += hnts;
+        if (errs === 0 && hnts === 0) cleanCount++;
+      }
+
+      var sumLastRow = summarySheet.getLastRow();
+      var foundSumRow = -1;
+      if (sumLastRow > 1) {
+        var sumNames = summarySheet.getRange(2, 1, sumLastRow - 1, 1).getValues();
+        for (var k = 0; k < sumNames.length; k++) {
+          if (String(sumNames[k][0]).toLowerCase() === sName.toLowerCase()) {
+            foundSumRow = k + 2;
+            break;
+          }
+        }
+      }
+
+      var summaryRowValues = [sName, lastDate, totalCount, cleanCount, totalErr, totalHnt];
+      if (foundSumRow > 0) {
+        summarySheet.getRange(foundSumRow, 1, 1, 6).setValues([summaryRowValues]);
+      } else {
+        summarySheet.appendRow(summaryRowValues);
+      }
+    });
+
+    return ContentService.createTextOutput(JSON.stringify({ status: "ok", added: records.length }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}</pre>
+              <button
+                type="button"
+                id="btn-copy-script"
+                class="mt-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold transition cursor-pointer"
+              >
+                📋 Copiar código para Google Apps Script
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 font-semibold">
+              3. Copia la <b>URL de la aplicación web</b> generada y pégala en <code class="font-math text-slate-700">DEFAULT_DRIVE_SCRIPT_URL</code> dentro de este archivo HTML (o pásala en el enlace con <code class="font-math text-slate-700">?script=TU_URL</code>). Cada vez que un alumno acabe una multiplicación o división, se guardará sola en tu Excel de Drive.
+            </p>
+          </div>
+        </div>
+
+        <!-- Métricas globales -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
+            <div class="text-[11px] font-extrabold uppercase text-slate-500">Completados</div>
+            <div id="stat-total-done" class="font-math text-2xl font-extrabold text-indigo-700 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 text-center">
+            <div class="text-[11px] font-extrabold uppercase text-emerald-700">Sin ayudas</div>
+            <div id="stat-no-hints" class="font-math text-2xl font-extrabold text-emerald-700 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-3 text-center">
+            <div class="text-[11px] font-extrabold uppercase text-rose-700">Errores totales</div>
+            <div id="stat-total-errors" class="font-math text-2xl font-extrabold text-rose-700 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-center">
+            <div class="text-[11px] font-extrabold uppercase text-amber-800">Pistas usadas</div>
+            <div id="stat-total-hints" class="font-math text-2xl font-extrabold text-amber-700 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <div id="excel-download-feedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold border"></div>
+
+        <!-- Tabla de ejercicios -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-slate-600 border-b border-slate-200 text-[11px] uppercase font-extrabold">
+                  <th class="py-2.5 px-3">#</th>
+                  <th class="py-2.5 px-3">Alumno/a</th>
+                  <th class="py-2.5 px-3">Fecha / Hora</th>
+                  <th class="py-2.5 px-3">Operación</th>
+                  <th class="py-2.5 px-3">Nivel</th>
+                  <th class="py-2.5 px-3">Cuenta</th>
+                  <th class="py-2.5 px-3">Resultado</th>
+                  <th class="py-2.5 px-3">Modo</th>
+                  <th class="py-2.5 px-3 text-center">Errores</th>
+                  <th class="py-2.5 px-3 text-center">Pistas</th>
+                  <th class="py-2.5 px-3 text-right">Tiempo</th>
+                  <th class="py-2.5 px-3 text-center">Drive</th>
+                </tr>
+              </thead>
+              <tbody id="results-table-body" class="divide-y divide-slate-100 font-semibold text-slate-700">
+                <tr>
+                  <td colspan="12" class="py-8 px-4 text-center text-slate-400 font-bold">
+                    Aún no has completado ningún ejercicio en esta sesión.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          id="btn-results-clear"
+          class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs sm:text-sm font-extrabold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          🗑️ Limpiar historial
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btn-results-cancel"
+            class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-extrabold cursor-pointer"
+          >
+            Cerrar
+          </button>
+          <button
+            type="button"
+            id="btn-download-excel"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            <span>📥</span>
+            <span>Descargar en Excel (.xlsx)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LÓGICA COMPLETA DE LA APLICACIÓN EDUCATIVA -->
+  <script>
+    /**
+     * =========================================================================
+     * CUADERNO DE MATES — MOTOR PEDAGÓGICO, TUTORIAL AUTO Y EXPORTACIÓN EXCEL
+     * =========================================================================
+     */
+
+    // -------------------------------------------------------------------------
+    // 1. SINTETIZADOR DE EFECTOS DE SONIDO SUAVES (WEB AUDIO API)
+    // -------------------------------------------------------------------------
+    const SoundFX = (() => {
+      let enabled = true;
+      let audioCtx = null;
+
+      function getContext() {
+        if (!enabled) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration = 0.12, type = 'sine', volume = 0.08, delay = 0) {
+        try {
+          const ctx = getContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_) {
+          // Ignorar si el navegador bloquea el audio
+        }
+      }
+
+      return {
+        pop() {
+          playTone(520, 0.07, 'sine', 0.06);
+        },
+        correct() {
+          playTone(587.33, 0.1, 'triangle', 0.08, 0);
+          playTone(880, 0.15, 'triangle', 0.08, 0.07);
+        },
+        error() {
+          playTone(230, 0.14, 'sawtooth', 0.05, 0);
+          playTone(185, 0.18, 'sawtooth', 0.05, 0.09);
+        },
+        victory() {
+          playTone(523.25, 0.12, 'triangle', 0.09, 0);
+          playTone(659.25, 0.12, 'triangle', 0.09, 0.1);
+          playTone(783.99, 0.14, 'triangle', 0.09, 0.2);
+          playTone(1046.5, 0.28, 'triangle', 0.1, 0.32);
+        },
+        toggle() {
+          enabled = !enabled;
+          return enabled;
+        }
+      };
+    })();
+
+    // -------------------------------------------------------------------------
+    // 2. ESTADO GLOBAL DE LA APLICACIÓN
+    // -------------------------------------------------------------------------
+    // Pega aquí tu URL de Google Apps Script para que toda la clase guarde automáticamente en tu Drive
+    const DEFAULT_DRIVE_SCRIPT_URL = '';
+
+    function getInitialDriveScriptUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const fromUrl = params.get('script') || params.get('drive');
+        if (fromUrl && fromUrl.startsWith('https://script.google.com/')) {
+          return fromUrl.trim();
+        }
+      } catch (_) {}
+      return DEFAULT_DRIVE_SCRIPT_URL;
+    }
+
+    const AppState = {
+      operation: 'mul',          // 'mul' | 'div'
+      digits: 1,                 // 1 | 2 (cifras del multiplicador o divisor)
+      stepByStep: true,          // true = Paso a Paso | false = Modo Libre
+      showSubtraction: false,    // Mostrar resta intermedia escrita en división
+      showDivisorTable: false,   // Mostrar tabla de ayuda del divisor
+      num1: 246,                 // Multiplicando o Dividendo
+      num2: 3,                   // Multiplicador o Divisor
+      plan: null,                // Plan algorítmico generado
+      currentStepIdx: 0,         // Índice del paso actual en modo Paso a Paso
+      userValues: {},            // Mapa cellId -> dígito escrito
+      selectedFreeCell: null,    // cellId seleccionada en modo Libre
+      freeValidation: null,      // Mapa cellId -> 'ok' | 'bad' tras comprobar
+      completed: false,          // Indica si el ejercicio está finalizado
+      lastFlashCellId: null,     // Destello visual en la última casilla rellenada
+
+      // Seguimiento de resultados para Excel y Google Drive
+      practiceHistory: [],
+      studentName: '',
+      driveWebhookUrl: getInitialDriveScriptUrl(),
+      autoSyncDrive: true,
+      exerciseStartTime: Date.now(),
+      mistakesCount: 0,
+      hintsUsedCount: 0,
+      recordedInHistory: false,
+      usedSolution: false
+    };
+
+    const PLACE_NAMES = ['unidades', 'decenas', 'centenas', 'unidades de millar', 'decenas de millar', 'centenas de millar'];
+    const PLACE_SHORT = ['U', 'D', 'C', 'UM', 'DM', 'CM'];
+
+    function getPlaceName(placeIdx) {
+      return PLACE_NAMES[placeIdx] || `columna ${placeIdx + 1}`;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. GENERADOR DE NÚMEROS ALEATORIOS ADECUADOS AL NIVEL
+    // -------------------------------------------------------------------------
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateRandomNumbers(operation, digits) {
+      if (operation === 'mul') {
+        if (digits === 1) {
+          return {
+            num1: randInt(124, 987),
+            num2: randInt(2, 9)
+          };
+        }
+        return {
+          num1: randInt(24, 348),
+          num2: randInt(12, 68)
+        };
+      }
+
+      // División
+      if (digits === 1) {
+        const divisor = randInt(2, 9);
+        const dividend = randInt(125, 985);
+        return { num1: dividend, num2: divisor };
+      }
+
+      const divisor = randInt(12, 48);
+      const dividend = randInt(245, 2890);
+      return { num1: dividend, num2: divisor };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. PLANIFICADOR DEL ALGORITMO DE MULTIPLICACIÓN (1 Y 2 CIFRAS)
+    // -------------------------------------------------------------------------
+    function toDigitsLSB(num) {
+      return String(num)
+        .split('')
+        .reverse()
+        .map((d) => parseInt(d, 10));
+    }
+
+    function buildMultiplicationPlan(num1, num2) {
+      const digitsA = toDigitsLSB(num1);
+      const digitsB = toDigitsLSB(num2);
+      const isTwoDigit = digitsB.length === 2;
+      const productTotal = num1 * num2;
+      const totalCols = Math.max(
+        String(productTotal).length + 1,
+        digitsA.length + 1,
+        digitsB.length + 1
+      );
+
+      const targetCells = {};
+      const steps = [];
+
+      if (!isTwoDigit) {
+        // MULTIPLICACIÓN DE 1 CIFRA
+        const b0 = digitsB[0];
+        let carry = 0;
+
+        for (let i = 0; i < digitsA.length; i++) {
+          const a = digitsA[i];
+          const raw = a * b0 + carry;
+          const writeDigit = raw % 10;
+          const nextCarry = Math.floor(raw / 10);
+          const col = totalCols - 1 - i;
+          const resCellId = `mul_res_${col}`;
+
+          const highlights = [
+            { type: 'A', p: i },
+            { type: 'B', p: 0 }
+          ];
+          if (carry > 0) highlights.push({ type: 'carry_mul', p: i });
+
+          const carryText = carry > 0 ? ` + <b>${carry}</b> que llevábamos = <b>${raw}</b>` : ` = <b>${raw}</b>`;
+
+          targetCells[resCellId] = String(writeDigit);
+          steps.push({
+            phase: 1,
+            targetCellId: resCellId,
+            expected: String(writeDigit),
+            highlights,
+            description: `Multiplicamos las <b>${getPlaceName(i)}</b>: <b>${a} × ${b0}</b>${carryText}. Escribimos <b>${writeDigit}</b>.`
+          });
+
+          if (i < digitsA.length - 1) {
+            if (nextCarry > 0) {
+              const carryCol = totalCols - 1 - (i + 1);
+              const carryCellId = `mul_carry_${carryCol}`;
+              targetCells[carryCellId] = String(nextCarry);
+              steps.push({
+                phase: 1,
+                targetCellId: carryCellId,
+                expected: String(nextCarry),
+                highlights: [{ type: 'A', p: i }, { type: 'B', p: 0 }],
+                description: `Como <b>${raw}</b> tiene dos cifras, nos llevamos <b>${nextCarry}</b> a las <b>${getPlaceName(i + 1)}</b>.`
+              });
+            }
+          } else if (nextCarry > 0) {
+            const extraCol = totalCols - 1 - (i + 1);
+            const extraCellId = `mul_res_${extraCol}`;
+            targetCells[extraCellId] = String(nextCarry);
+            steps.push({
+              phase: 1,
+              targetCellId: extraCellId,
+              expected: String(nextCarry),
+              highlights: [{ type: 'A', p: i }, { type: 'B', p: 0 }],
+              description: `Como no quedan más cifras arriba, escribimos el <b>${nextCarry}</b> que nos llevábamos en las <b>${getPlaceName(i + 1)}</b>.`
+            });
+          }
+
+          carry = nextCarry;
+        }
+      } else {
+        // MULTIPLICACIÓN DE 2 CIFRAS (Fase 1: unidades, Fase 2: decenas, Fase 3: suma)
+        const b0 = digitsB[0];
+        const b1 = digitsB[1];
+
+        // FASE 1: Multiplicar A por b0 (unidades)
+        let carry1 = 0;
+        for (let i = 0; i < digitsA.length; i++) {
+          const a = digitsA[i];
+          const raw = a * b0 + carry1;
+          const writeDigit = raw % 10;
+          const nextCarry = Math.floor(raw / 10);
+          const col = totalCols - 1 - i;
+          const p1CellId = `mul_p1_${col}`;
+
+          const highlights = [
+            { type: 'A', p: i },
+            { type: 'B', p: 0 }
+          ];
+          if (carry1 > 0) highlights.push({ type: 'carry_mul', p: i });
+
+          const carryText = carry1 > 0 ? ` + <b>${carry1}</b> que llevábamos = <b>${raw}</b>` : ` = <b>${raw}</b>`;
+
+          targetCells[p1CellId] = String(writeDigit);
+          steps.push({
+            phase: 1,
+            targetCellId: p1CellId,
+            expected: String(writeDigit),
+            highlights,
+            description: `<b>1.º Multiplicamos por las unidades (${b0}):</b> <b>${a} × ${b0}</b>${carryText}. Escribimos <b>${writeDigit}</b>.`
+          });
+
+          if (i < digitsA.length - 1) {
+            if (nextCarry > 0) {
+              const carryCol = totalCols - 1 - (i + 1);
+              const carryCellId = `mul_carry1_${carryCol}`;
+              targetCells[carryCellId] = String(nextCarry);
+              steps.push({
+                phase: 1,
+                targetCellId: carryCellId,
+                expected: String(nextCarry),
+                highlights: [{ type: 'A', p: i }, { type: 'B', p: 0 }],
+                description: `Nos llevamos <b>${nextCarry}</b> a las <b>${getPlaceName(i + 1)}</b>.`
+              });
+            }
+          } else if (nextCarry > 0) {
+            const extraCol = totalCols - 1 - (i + 1);
+            const extraCellId = `mul_p1_${extraCol}`;
+            targetCells[extraCellId] = String(nextCarry);
+            steps.push({
+              phase: 1,
+              targetCellId: extraCellId,
+              expected: String(nextCarry),
+              highlights: [{ type: 'A', p: i }, { type: 'B', p: 0 }],
+              description: `Terminamos con el <b>${b0}</b> escribiendo el <b>${nextCarry}</b> que nos llevábamos a la izquierda.`
+            });
+          }
+
+          carry1 = nextCarry;
+        }
+
+        // FASE 2: Multiplicar A por b1 (decenas, desplazado 1 lugar a la izquierda)
+        let carry2 = 0;
+        for (let i = 0; i < digitsA.length; i++) {
+          const a = digitsA[i];
+          const raw = a * b1 + carry2;
+          const writeDigit = raw % 10;
+          const nextCarry = Math.floor(raw / 10);
+          const placeIdx = i + 1;
+          const col = totalCols - 1 - placeIdx;
+          const p2CellId = `mul_p2_${col}`;
+
+          const highlights = [
+            { type: 'A', p: i },
+            { type: 'B', p: 1 }
+          ];
+          if (carry2 > 0) highlights.push({ type: 'carry_mul', p: i });
+
+          const carryText = carry2 > 0 ? ` + <b>${carry2}</b> que llevábamos = <b>${raw}</b>` : ` = <b>${raw}</b>`;
+          const shiftNote = i === 0 ? ' (dejando libre el hueco de las unidades)' : '';
+
+          targetCells[p2CellId] = String(writeDigit);
+          steps.push({
+            phase: 2,
+            targetCellId: p2CellId,
+            expected: String(writeDigit),
+            highlights,
+            description: `<b>2.º Multiplicamos por las decenas (${b1}):</b> <b>${a} × ${b1}</b>${carryText}. Escribimos <b>${writeDigit}</b>${shiftNote}.`
+          });
+
+          if (i < digitsA.length - 1) {
+            if (nextCarry > 0) {
+              const carryCol = totalCols - 1 - (i + 1);
+              const carryCellId = `mul_carry2_${carryCol}`;
+              targetCells[carryCellId] = String(nextCarry);
+              steps.push({
+                phase: 2,
+                targetCellId: carryCellId,
+                expected: String(nextCarry),
+                highlights: [{ type: 'A', p: i }, { type: 'B', p: 1 }],
+                description: `Nos llevamos <b>${nextCarry}</b> a las <b>${getPlaceName(i + 1)}</b>.`
+              });
+            }
+          } else if (nextCarry > 0) {
+            const extraCol = totalCols - 1 - (placeIdx + 1);
+            const extraCellId = `mul_p2_${extraCol}`;
+            targetCells[extraCellId] = String(nextCarry);
+            steps.push({
+              phase: 2,
+              targetCellId: extraCellId,
+              expected: String(nextCarry),
+              highlights: [{ type: 'A', p: i }, { type: 'B', p: 1 }],
+              description: `Escribimos el <b>${nextCarry}</b> que nos llevábamos al final de la segunda fila.`
+            });
+          }
+
+          carry2 = nextCarry;
+        }
+
+        // FASE 3: Sumar los dos productos parciales
+        const p1Val = num1 * b0;
+        const p2ShiftedVal = num1 * b1 * 10;
+        const sumDigits = toDigitsLSB(p1Val + p2ShiftedVal);
+        const p1Digits = toDigitsLSB(p1Val);
+        const p2ShiftedDigits = toDigitsLSB(p2ShiftedVal);
+
+        let carryAdd = 0;
+        for (let p = 0; p < sumDigits.length; p++) {
+          const d1 = p1Digits[p] || 0;
+          const d2 = p === 0 ? 0 : (p2ShiftedDigits[p] || 0);
+          const rawSum = d1 + d2 + carryAdd;
+          const writeDigit = rawSum % 10;
+          const nextCarryAdd = Math.floor(rawSum / 10);
+          const col = totalCols - 1 - p;
+          const sumCellId = `mul_sum_${col}`;
+
+          const highlights = [{ type: 'p1', p }];
+          if (p >= 1 && p < p2ShiftedDigits.length) highlights.push({ type: 'p2', p });
+          if (carryAdd > 0) highlights.push({ type: 'carry_add', p });
+
+          let explainSum = '';
+          if (p === 0) {
+            explainSum = `<b>3.º Sumamos los resultados:</b> Bajamos el <b>${d1}</b> de las unidades directamente.`;
+          } else {
+            const cTxt = carryAdd > 0 ? ` + <b>${carryAdd}</b> que llevábamos` : '';
+            explainSum = `<b>3.º Sumamos las ${getPlaceName(p)}:</b> <b>${d1} + ${d2}</b>${cTxt} = <b>${rawSum}</b>. Escribimos <b>${writeDigit}</b>.`;
+          }
+
+          targetCells[sumCellId] = String(writeDigit);
+          steps.push({
+            phase: 3,
+            targetCellId: sumCellId,
+            expected: String(writeDigit),
+            highlights,
+            description: explainSum
+          });
+
+          if (nextCarryAdd > 0 && p + 1 < sumDigits.length) {
+            const nextCarryCol = totalCols - 1 - (p + 1);
+            const carryAddCellId = `mul_carry_add_${nextCarryCol}`;
+            targetCells[carryAddCellId] = String(nextCarryAdd);
+            steps.push({
+              phase: 3,
+              targetCellId: carryAddCellId,
+              expected: String(nextCarryAdd),
+              highlights,
+              description: `Nos llevamos <b>${nextCarryAdd}</b> de la suma a las <b>${getPlaceName(p + 1)}</b>.`
+            });
+          }
+
+          carryAdd = nextCarryAdd;
+        }
+      }
+
+      return {
+        type: 'mul',
+        totalCols,
+        digitsA,
+        digitsB,
+        isTwoDigit,
+        targetCells,
+        steps
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. PLANIFICADOR DEL ALGORITMO DE DIVISIÓN TRADICIONAL ESPAÑOLA
+    // -------------------------------------------------------------------------
+    function buildDivisionPlan(dividend, divisor, showSubtraction = false) {
+      const strD = String(dividend);
+      const strV = String(divisor);
+      const n = strD.length;
+
+      let takeCount = 1;
+      while (takeCount < n && parseInt(strD.slice(0, takeCount), 10) < divisor) {
+        takeCount++;
+      }
+
+      const initialPartial = parseInt(strD.slice(0, takeCount), 10);
+      const targetCells = {};
+      const steps = [];
+      const workRows = [];
+      const quotientDigits = [];
+
+      steps.push({
+        kind: 'take_digits',
+        takeCount,
+        initialPartial,
+        description: `Como el divisor es <b>${divisor}</b>, cogemos las <b>${takeCount === 1 ? 'primera cifra' : takeCount + ' primeras cifras'}</b> del dividendo (<b>${initialPartial}</b>, porque ${initialPartial} ≥ ${divisor}). Pulsa el botón o toca el <b>${strD[takeCount - 1]}</b>.`
+      });
+
+      let currentVal = initialPartial;
+      let endCol = takeCount - 1;
+      let qIdx = 0;
+
+      while (endCol < n) {
+        const qDigit = Math.floor(currentVal / divisor);
+        const prod = qDigit * divisor;
+        const rem = currentVal - prod;
+
+        quotientDigits.push(String(qDigit));
+
+        // 1. Escribir cifra del cociente
+        const qCellId = `div_q_${qIdx}`;
+        targetCells[qCellId] = String(qDigit);
+        steps.push({
+          kind: 'quotient',
+          targetCellId: qCellId,
+          expected: String(qDigit),
+          highlightDivisor: true,
+          highlightQuotientIdx: qIdx,
+          description: `Buscamos un número que multiplicado por <b>${divisor}</b> se acerque a <b>${currentVal}</b> sin pasarse: <b>${divisor} × ${qDigit} = ${prod}</b>. Escribimos <b>${qDigit}</b> en el cociente.`
+        });
+
+        // 2. Resta intermedia escrita (opcional)
+        if (showSubtraction) {
+          const strProd = String(prod);
+          const subCols = [];
+          for (let k = 0; k < strProd.length; k++) {
+            const col = endCol - (strProd.length - 1 - k);
+            const ch = strProd[k];
+            const subCellId = `div_sub_${qIdx}_${col}`;
+            targetCells[subCellId] = ch;
+            subCols.push(col);
+
+            steps.push({
+              kind: 'sub',
+              targetCellId: subCellId,
+              expected: ch,
+              highlightDivisor: true,
+              highlightQuotientIdx: qIdx,
+              description: `Multiplicamos <b>${qDigit} × ${divisor} = ${prod}</b> y colocamos la cifra <b>${ch}</b> debajo para restar.`
+            });
+          }
+          workRows.push({
+            type: 'sub',
+            rowIdx: qIdx,
+            minusCol: Math.max(0, subCols[0] - 1),
+            cols: subCols
+          });
+        }
+
+        // 3. Escribir resto parcial
+        const strRem = String(rem);
+        const remCols = [];
+        for (let k = strRem.length - 1; k >= 0; k--) {
+          const col = endCol - (strRem.length - 1 - k);
+          const ch = strRem[k];
+          const remCellId = `div_rem_${qIdx}_${col}`;
+          targetCells[remCellId] = ch;
+          remCols.unshift(col);
+
+          const calcText = showSubtraction
+            ? `Restamos <b>${currentVal} − ${prod} = ${rem}</b>.`
+            : `Calculamos cuánto falta de <b>${prod}</b> (${qDigit} × ${divisor}) hasta <b>${currentVal}</b>: <b>${currentVal} − ${prod} = ${rem}</b>.`;
+
+          steps.push({
+            kind: 'rem',
+            targetCellId: remCellId,
+            expected: ch,
+            highlightDivisor: !showSubtraction,
+            highlightQuotientIdx: qIdx,
+            description: `${calcText} Escribimos <b>${ch}</b> debajo.`
+          });
+        }
+
+        const remRowObj = {
+          type: 'rem',
+          rowIdx: qIdx,
+          cols: remCols,
+          downCol: null
+        };
+        workRows.push(remRowObj);
+
+        // 4. Bajar la siguiente cifra si quedan
+        if (endCol + 1 < n) {
+          const nextCol = endCol + 1;
+          const nextDigitChar = strD[nextCol];
+          const downCellId = `div_down_${qIdx}_${nextCol}`;
+          targetCells[downCellId] = nextDigitChar;
+          remRowObj.downCol = nextCol;
+
+          const nextPartial = rem * 10 + parseInt(nextDigitChar, 10);
+          steps.push({
+            kind: 'down',
+            targetCellId: downCellId,
+            expected: nextDigitChar,
+            bringDownFromCol: nextCol,
+            description: `Bajamos la cifra siguiente del dividendo (<b>${nextDigitChar}</b>) al lado del resto <b>${rem}</b> para formar <b>${nextPartial}</b>.`
+          });
+
+          currentVal = nextPartial;
+          endCol = nextCol;
+          qIdx++;
+        } else {
+          break;
+        }
+      }
+
+      return {
+        type: 'div',
+        strD,
+        strV,
+        n,
+        takeCount,
+        quotientDigits,
+        workRows,
+        targetCells,
+        steps,
+        finalQuotient: Math.floor(dividend / divisor),
+        finalRemainder: dividend % divisor
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. GESTIÓN DEL EJERCICIO, TRANSICIONES DE PASOS Y REGISTRO DE PRÁCTICAS
+    // -------------------------------------------------------------------------
+    function startExercise(customNum1 = null, customNum2 = null) {
+      if (customNum1 !== null && customNum2 !== null) {
+        AppState.num1 = customNum1;
+        AppState.num2 = customNum2;
+      } else {
+        const nums = generateRandomNumbers(AppState.operation, AppState.digits);
+        AppState.num1 = nums.num1;
+        AppState.num2 = nums.num2;
+      }
+
+      AppState.currentStepIdx = 0;
+      AppState.userValues = {};
+      AppState.freeValidation = null;
+      AppState.completed = false;
+      AppState.lastFlashCellId = null;
+
+      // Reiniciar métricas de seguimiento del ejercicio actual
+      AppState.exerciseStartTime = Date.now();
+      AppState.mistakesCount = 0;
+      AppState.hintsUsedCount = 0;
+      AppState.recordedInHistory = false;
+      AppState.usedSolution = false;
+
+      if (AppState.operation === 'mul') {
+        AppState.plan = buildMultiplicationPlan(AppState.num1, AppState.num2);
+      } else {
+        AppState.plan = buildDivisionPlan(AppState.num1, AppState.num2, AppState.showSubtraction);
+      }
+
+      const cellIds = Object.keys(AppState.plan.targetCells);
+      AppState.selectedFreeCell = cellIds.length > 0 ? cellIds[0] : null;
+
+      hideFeedback();
+      renderAll();
+    }
+
+    function resetCurrentExercise() {
+      AppState.currentStepIdx = 0;
+      AppState.userValues = {};
+      AppState.freeValidation = null;
+      AppState.completed = false;
+      AppState.lastFlashCellId = null;
+
+      AppState.exerciseStartTime = Date.now();
+      AppState.mistakesCount = 0;
+      AppState.hintsUsedCount = 0;
+      AppState.recordedInHistory = false;
+      AppState.usedSolution = false;
+
+      if (AppState.operation === 'div') {
+        AppState.plan = buildDivisionPlan(AppState.num1, AppState.num2, AppState.showSubtraction);
+      }
+
+      const cellIds = Object.keys(AppState.plan.targetCells);
+      AppState.selectedFreeCell = cellIds.length > 0 ? cellIds[0] : null;
+
+      hideFeedback();
+      renderAll();
+    }
+
+    function getCurrentStep() {
+      if (!AppState.plan || AppState.completed) return null;
+      return AppState.plan.steps[AppState.currentStepIdx] || null;
+    }
+
+    function handleDigitInput(digitChar) {
+      if (TutorialEngine.isActive()) return;
+      if (!AppState.plan || AppState.completed) return;
+
+      if (AppState.stepByStep) {
+        const step = getCurrentStep();
+        if (!step) return;
+
+        if (step.kind === 'take_digits') {
+          SoundFX.pop();
+          showFeedback('Primero coge las cifras iniciales del dividendo pulsando el botón rojo o tocando el número arriba.', 'info');
+          return;
+        }
+
+        if (digitChar === step.expected) {
+          AppState.userValues[step.targetCellId] = digitChar;
+          AppState.lastFlashCellId = step.targetCellId;
+          hideFeedback();
+          advanceStep();
+        } else {
+          AppState.mistakesCount++;
+          SoundFX.error();
+          triggerCellShake(step.targetCellId);
+          showFeedback(`Casi... has pulsado <b>${digitChar}</b>, pero ahí va otra cifra. Lee la pista de la derecha.`, 'error');
+        }
+        return;
+      }
+
+      // Modo Libre
+      const targetId = AppState.selectedFreeCell;
+      if (!targetId) return;
+      AppState.userValues[targetId] = digitChar;
+      if (AppState.freeValidation) {
+        delete AppState.freeValidation[targetId];
+      }
+      SoundFX.pop();
+
+      const allIds = Object.keys(AppState.plan.targetCells);
+      const idx = allIds.indexOf(targetId);
+      if (idx >= 0 && idx + 1 < allIds.length) {
+        AppState.selectedFreeCell = allIds[idx + 1];
+      }
+      renderAll();
+    }
+
+    function handleBackspace() {
+      if (TutorialEngine.isActive()) return;
+      if (!AppState.plan || AppState.completed) return;
+
+      if (AppState.stepByStep) {
+        const step = getCurrentStep();
+        if (step && step.targetCellId && AppState.userValues[step.targetCellId]) {
+          delete AppState.userValues[step.targetCellId];
+          SoundFX.pop();
+          renderAll();
+        }
+        return;
+      }
+
+      const targetId = AppState.selectedFreeCell;
+      if (!targetId) return;
+      if (AppState.userValues[targetId]) {
+        delete AppState.userValues[targetId];
+      } else {
+        const allIds = Object.keys(AppState.plan.targetCells);
+        const idx = allIds.indexOf(targetId);
+        if (idx > 0) {
+          const prevId = allIds[idx - 1];
+          AppState.selectedFreeCell = prevId;
+          delete AppState.userValues[prevId];
+        }
+      }
+      if (AppState.freeValidation) {
+        delete AppState.freeValidation[targetId];
+      }
+      SoundFX.pop();
+      renderAll();
+    }
+
+    function advanceStep() {
+      AppState.currentStepIdx++;
+      if (AppState.currentStepIdx >= AppState.plan.steps.length) {
+        AppState.completed = true;
+        recordCompletedExercise();
+        SoundFX.victory();
+      } else {
+        SoundFX.correct();
+      }
+      renderAll();
+    }
+
+    function handleHintOrCompleteStep() {
+      if (TutorialEngine.isActive()) return;
+      if (!AppState.stepByStep || AppState.completed) return;
+      const step = getCurrentStep();
+      if (!step) return;
+
+      AppState.hintsUsedCount++;
+      hideFeedback();
+      if (step.kind === 'take_digits') {
+        advanceStep();
+        return;
+      }
+      AppState.userValues[step.targetCellId] = step.expected;
+      AppState.lastFlashCellId = step.targetCellId;
+      advanceStep();
+    }
+
+    function showFeedback(htmlText, type = 'info') {
+      const banner = document.getElementById('feedback-banner');
+      if (!banner) return;
+      banner.classList.remove(
+        'hidden',
+        'bg-rose-50',
+        'text-rose-800',
+        'border-rose-200',
+        'bg-amber-50',
+        'text-amber-900',
+        'border-amber-200',
+        'bg-emerald-50',
+        'text-emerald-800',
+        'border-emerald-200'
+      );
+      banner.classList.add('border');
+
+      if (type === 'error') {
+        banner.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+        banner.innerHTML = `<span>⚠️</span><span>${htmlText}</span>`;
+      } else if (type === 'success') {
+        banner.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+        banner.innerHTML = `<span>🎉</span><span>${htmlText}</span>`;
+      } else {
+        banner.classList.add('bg-amber-50', 'text-amber-900', 'border-amber-200');
+        banner.innerHTML = `<span>💡</span><span>${htmlText}</span>`;
+      }
+    }
+
+    function hideFeedback() {
+      const banner = document.getElementById('feedback-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function triggerCellShake(cellId) {
+      const el = document.getElementById(`cell_${cellId}`);
+      if (!el) return;
+      el.classList.remove('animate-shake');
+      void el.offsetWidth;
+      el.classList.add('animate-shake');
+    }
+
+    function checkFreeModeSolution() {
+      if (!AppState.plan) return;
+      const targets = AppState.plan.targetCells;
+      const validation = {};
+      let total = 0;
+      let correctCount = 0;
+
+      Object.keys(targets).forEach((cellId) => {
+        total++;
+        const userVal = (AppState.userValues[cellId] || '').trim();
+        if (userVal === targets[cellId]) {
+          validation[cellId] = 'ok';
+          correctCount++;
+        } else {
+          validation[cellId] = 'bad';
+        }
+      });
+
+      AppState.freeValidation = validation;
+      if (correctCount === total) {
+        AppState.completed = true;
+        recordCompletedExercise();
+        SoundFX.victory();
+        showFeedback('¡Excelente trabajo! Todas las casillas son correctas.', 'success');
+      } else {
+        AppState.mistakesCount++;
+        SoundFX.error();
+        const wrongCount = total - correctCount;
+        showFeedback(`Tienes ${correctCount} de ${total} casillas bien. Revisa las ${wrongCount} marcadas en rojo.`, 'error');
+      }
+      renderAll();
+    }
+
+    function revealFreeModeSolution() {
+      if (!AppState.plan) return;
+      const targets = AppState.plan.targetCells;
+      const validation = {};
+      Object.keys(targets).forEach((cellId) => {
+        AppState.userValues[cellId] = targets[cellId];
+        validation[cellId] = 'ok';
+      });
+      AppState.freeValidation = validation;
+      AppState.completed = true;
+      AppState.usedSolution = true;
+      recordCompletedExercise();
+      SoundFX.correct();
+      showFeedback('Aquí tienes la solución completa paso a paso.', 'info');
+      renderAll();
+    }
+
+    function formatDurationSeconds(sec) {
+      if (sec < 60) return `${sec} s`;
+      const mins = Math.floor(sec / 60);
+      const remSec = sec % 60;
+      return `${mins}m ${String(remSec).padStart(2, '0')}s`;
+    }
+
+    function recordCompletedExercise() {
+      if (TutorialEngine.isActive() || AppState.recordedInHistory || !AppState.plan) return;
+      AppState.recordedInHistory = true;
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('es-ES');
+      const timeStr = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const elapsedSec = Math.max(1, Math.round((Date.now() - AppState.exerciseStartTime) / 1000));
+
+      const opLabel = AppState.operation === 'mul' ? 'Multiplicación' : 'División';
+      const levelLabel = AppState.digits === 1 ? '1 cifra' : '2 cifras';
+      const statement = AppState.operation === 'mul'
+        ? `${AppState.num1} × ${AppState.num2}`
+        : `${AppState.num1} ÷ ${AppState.num2}`;
+
+      let resultText = '';
+      if (AppState.operation === 'mul') {
+        resultText = String(AppState.num1 * AppState.num2);
+      } else {
+        resultText = `Cociente: ${AppState.plan.finalQuotient} | Resto: ${AppState.plan.finalRemainder}`;
+      }
+
+      const modeLabel = AppState.stepByStep ? 'Paso a paso' : 'Modo Libre';
+
+      let rating = 'Excelente (Sin ayudas)';
+      if (AppState.usedSolution) {
+        rating = 'Solución consultada';
+      } else if (AppState.mistakesCount > 0 || AppState.hintsUsedCount > 0) {
+        rating = 'Completado con apoyo';
+      }
+
+      const newRecord = {
+        index: AppState.practiceHistory.length + 1,
+        studentName: AppState.studentName || 'Alumno',
+        date: dateStr,
+        isoDate: now.toISOString(),
+        time: timeStr,
+        operation: opLabel,
+        level: levelLabel,
+        statement,
+        result: resultText,
+        mode: modeLabel,
+        mistakes: AppState.mistakesCount,
+        hints: AppState.hintsUsedCount,
+        durationSec: elapsedSec,
+        durationFormatted: formatDurationSeconds(elapsedSec),
+        rating,
+        synced: false
+      };
+
+      AppState.practiceHistory.push(newRecord);
+      updateResultsIndicators();
+
+      // Guardado automático en Google Drive al resolver cada operación
+      if (AppState.autoSyncDrive && isValidDriveScriptUrl(AppState.driveWebhookUrl)) {
+        autoSyncRecordsToDrive([newRecord]);
+      }
+    }
+
+    function isValidDriveScriptUrl(url) {
+      return typeof url === 'string' && url.trim().startsWith('https://script.google.com/');
+    }
+
+    function updateDriveSyncPill(status = 'idle') {
+      const pill = document.getElementById('drive-sync-pill');
+      const pillText = document.getElementById('drive-sync-pill-text');
+      if (!pill || !pillText) return;
+
+      if (!AppState.autoSyncDrive || !isValidDriveScriptUrl(AppState.driveWebhookUrl)) {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+        return;
+      }
+
+      pill.classList.remove('hidden', 'bg-sky-50', 'border-sky-200', 'text-sky-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-amber-50', 'border-amber-200', 'text-amber-800');
+      pill.classList.add('flex');
+
+      if (status === 'saving') {
+        pill.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+        pillText.textContent = 'Guardando en Drive...';
+      } else if (status === 'saved') {
+        pill.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        pillText.textContent = 'Guardado en Drive ✓';
+      } else {
+        pill.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-800');
+        pillText.textContent = 'Drive Auto ON';
+      }
+    }
+
+    async function autoSyncRecordsToDrive(recordsToSend) {
+      if (!recordsToSend || recordsToSend.length === 0) return false;
+      const scriptUrl = (AppState.driveWebhookUrl || '').trim();
+      if (!isValidDriveScriptUrl(scriptUrl)) return false;
+
+      const studentInput = document.getElementById('input-student-name');
+      const studentName = (studentInput && studentInput.value ? studentInput.value : AppState.studentName).trim() || 'Alumno';
+      const dateFile = new Date().toISOString().slice(0, 10);
+
+      updateDriveSyncPill('saving');
+
+      try {
+        await fetch(scriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify({
+            studentName,
+            date: dateFile,
+            records: recordsToSend
+          })
+        });
+
+        recordsToSend.forEach((rec) => {
+          rec.synced = true;
+        });
+
+        updateDriveSyncPill('saved');
+        if (!document.getElementById('results-modal').classList.contains('hidden')) {
+          renderResultsModalContent();
+        }
+        return true;
+      } catch (_) {
+        updateDriveSyncPill('idle');
+        return false;
+      }
+    }
+
+    function updateResultsIndicators() {
+      const count = AppState.practiceHistory.length;
+      const badge = document.getElementById('results-count-badge');
+      if (badge) badge.textContent = String(count);
+
+      const miniSummary = document.getElementById('session-mini-summary');
+      if (miniSummary) {
+        if (count === 0) {
+          miniSummary.textContent = '0 ejercicios completados. Descarga el informe en Excel al terminar.';
+        } else {
+          const clean = AppState.practiceHistory.filter((r) => r.mistakes === 0 && r.hints === 0).length;
+          miniSummary.textContent = `${count} ${count === 1 ? 'ejercicio completado' : 'ejercicios completados'} (${clean} sin ayudas). Listo para Excel.`;
+        }
+      }
+    }
+
+    let clearConfirmPending = false;
+
+    function openResultsModal() {
+      clearConfirmPending = false;
+      const modal = document.getElementById('results-modal');
+      const feedbackEl = document.getElementById('excel-download-feedback');
+      const studentInput = document.getElementById('input-student-name');
+
+      if (feedbackEl) feedbackEl.classList.add('hidden');
+      if (studentInput) studentInput.value = AppState.studentName || '';
+
+      renderResultsModalContent();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResultsModal() {
+      clearConfirmPending = false;
+      const modal = document.getElementById('results-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderResultsModalContent() {
+      const list = AppState.practiceHistory;
+      const totalDone = list.length;
+      const noHintsCount = list.filter((r) => r.hints === 0 && r.mistakes === 0).length;
+      const totalErrors = list.reduce((acc, r) => acc + r.mistakes, 0);
+      const totalHints = list.reduce((acc, r) => acc + r.hints, 0);
+
+      document.getElementById('stat-total-done').textContent = String(totalDone);
+      document.getElementById('stat-no-hints').textContent = String(noHintsCount);
+      document.getElementById('stat-total-errors').textContent = String(totalErrors);
+      document.getElementById('stat-total-hints').textContent = String(totalHints);
+
+      const downloadBtn = document.getElementById('btn-download-excel');
+      const sendDriveBtn = document.getElementById('btn-send-drive');
+      const clearBtn = document.getElementById('btn-results-clear');
+      downloadBtn.disabled = totalDone === 0;
+      if (sendDriveBtn) sendDriveBtn.disabled = totalDone === 0;
+      clearBtn.disabled = totalDone === 0;
+      clearBtn.innerHTML = clearConfirmPending ? '⚠️ Confirmar borrado' : '🗑️ Limpiar historial';
+
+      const tbody = document.getElementById('results-table-body');
+      if (totalDone === 0) {
+        tbody.innerHTML = `<tr>
+          <td colspan="12" class="py-8 px-4 text-center text-slate-400 font-bold">
+            Aún no has completado ningún ejercicio en esta sesión. ¡Resuelve una cuenta y aparecerá aquí!
+          </td>
+        </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map(
+          (item) => `<tr class="hover:bg-slate-50/80 transition">
+            <td class="py-2 px-3 font-math font-bold text-slate-500">${item.index}</td>
+            <td class="py-2 px-3 font-extrabold text-indigo-800">${item.studentName || AppState.studentName || 'Alumno'}</td>
+            <td class="py-2 px-3 text-xs text-slate-500">${item.date} · ${item.time}</td>
+            <td class="py-2 px-3 font-bold">${item.operation}</td>
+            <td class="py-2 px-3 text-xs">
+              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-extrabold">${item.level}</span>
+            </td>
+            <td class="py-2 px-3 font-math font-extrabold text-slate-800">${item.statement}</td>
+            <td class="py-2 px-3 font-math text-xs text-emerald-800 font-bold">${item.result}</td>
+            <td class="py-2 px-3 text-xs">${item.mode}</td>
+            <td class="py-2 px-3 text-center font-math font-bold ${item.mistakes > 0 ? 'text-rose-600' : 'text-slate-400'}">${item.mistakes}</td>
+            <td class="py-2 px-3 text-center font-math font-bold ${item.hints > 0 ? 'text-amber-600' : 'text-slate-400'}">${item.hints}</td>
+            <td class="py-2 px-3 text-right font-math text-xs text-slate-600">${item.durationFormatted}</td>
+            <td class="py-2 px-3 text-center text-xs font-extrabold ${item.synced ? 'text-sky-600' : 'text-slate-400'}">${item.synced ? '☁️ ✓' : '—'}</td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    function sanitizeExcelSheetName(rawName, usedNamesSet) {
+      const cleaned = (rawName || 'Alumno')
+        .toString()
+        .trim()
+        .replace(/[\\\/\?\*\[\]:]/g, '')
+        .slice(0, 31) || 'Alumno';
+
+      let candidate = cleaned;
+      let counter = 2;
+      while (usedNamesSet.has(candidate.toLowerCase())) {
+        const suffix = `_${counter}`;
+        candidate = cleaned.slice(0, 31 - suffix.length) + suffix;
+        counter++;
+      }
+      usedNamesSet.add(candidate.toLowerCase());
+      return candidate;
+    }
+
+    function exportResultsToExcel() {
+      const list = AppState.practiceHistory;
+      if (list.length === 0) return;
+
+      const studentInput = document.getElementById('input-student-name');
+      const fallbackStudentName = (studentInput ? studentInput.value : AppState.studentName).trim() || 'Alumno';
+
+      const now = new Date();
+      const dateFile = now.toISOString().slice(0, 10);
+      const fileName = `Registro_Cuaderno_Mates_${dateFile}.xlsx`;
+
+      // Agrupar ejercicios por alumno (sin distinguir mayúsculas/minúsculas)
+      const studentsMap = new Map();
+      list.forEach((item) => {
+        const sName = (item.studentName || fallbackStudentName).trim() || 'Alumno';
+        const key = sName.toLowerCase();
+        if (!studentsMap.has(key)) {
+          studentsMap.set(key, {
+            displayName: sName.charAt(0).toUpperCase() + sName.slice(1),
+            records: []
+          });
+        }
+        studentsMap.get(key).records.push(item);
+      });
+
+      // Ordenar los registros de cada alumno por fecha y hora
+      studentsMap.forEach((group) => {
+        group.records.sort((a, b) => (a.isoDate || '').localeCompare(b.isoDate || ''));
+      });
+
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        const usedSheetNames = new Set(['resumen general']);
+
+        // 1. Primera pestaña: Resumen General de todos los alumnos
+        const summaryRows = [
+          ['CUADERNO DE MATES — RESUMEN GENERAL POR ALUMNO/A'],
+          ['Fecha de exportación:', now.toLocaleDateString('es-ES'), 'Total alumnos:', studentsMap.size, 'Total cuentas:', list.length],
+          [],
+          ['Alumno/a', 'Última Fecha', 'Ejercicios Completados', 'Sin Ayudas', 'Errores Totales', 'Pistas Usadas', 'Tiempo Medio (s)']
+        ];
+
+        studentsMap.forEach((group) => {
+          const recs = group.records;
+          const count = recs.length;
+          const clean = recs.filter((r) => r.mistakes === 0 && r.hints === 0).length;
+          const errs = recs.reduce((a, b) => a + b.mistakes, 0);
+          const hnts = recs.reduce((a, b) => a + b.hints, 0);
+          const avgSec = count > 0 ? Math.round(recs.reduce((a, b) => a + b.durationSec, 0) / count) : 0;
+          const lastDate = recs[recs.length - 1].date;
+          summaryRows.push([group.displayName, lastDate, count, clean, errs, hnts, avgSec]);
+        });
+
+        const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+        wsSummary['!cols'] = [
+          { wch: 20 },
+          { wch: 14 },
+          { wch: 22 },
+          { wch: 14 },
+          { wch: 16 },
+          { wch: 15 },
+          { wch: 18 }
+        ];
+        XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumen General');
+
+        // 2. Una pestaña independiente por cada alumno ordenando sus resultados por fecha
+        studentsMap.forEach((group) => {
+          const sheetName = sanitizeExcelSheetName(group.displayName, usedSheetNames);
+          const studentRows = [
+            [`HOJA DE SEGUIMIENTO — ${group.displayName.toUpperCase()}`],
+            ['Total ejercicios:', group.records.length, 'Sin ayudas:', group.records.filter((r) => r.mistakes === 0 && r.hints === 0).length],
+            [],
+            [
+              'Fecha',
+              'Hora',
+              'Operación',
+              'Nivel',
+              'Cuenta',
+              'Resultado Correcto',
+              'Modo de Práctica',
+              'Errores',
+              'Pistas Usadas',
+              'Tiempo (s)',
+              'Valoración'
+            ]
+          ];
+
+          group.records.forEach((item) => {
+            studentRows.push([
+              item.date,
+              item.time,
+              item.operation,
+              item.level,
+              item.statement,
+              item.result,
+              item.mode,
+              item.mistakes,
+              item.hints,
+              item.durationSec,
+              item.rating
+            ]);
+          });
+
+          const wsStudent = XLSX.utils.aoa_to_sheet(studentRows);
+          wsStudent['!cols'] = [
+            { wch: 12 },
+            { wch: 11 },
+            { wch: 16 },
+            { wch: 11 },
+            { wch: 14 },
+            { wch: 26 },
+            { wch: 16 },
+            { wch: 10 },
+            { wch: 14 },
+            { wch: 12 },
+            { wch: 24 }
+          ];
+          XLSX.utils.book_append_sheet(wb, wsStudent, sheetName);
+        });
+
+        XLSX.writeFile(wb, fileName);
+      } else {
+        // Respaldo CSV UTF-8 ordenado por alumno y fecha
+        const sortedAll = [...list].sort((a, b) => {
+          const cmpName = (a.studentName || '').localeCompare(b.studentName || '');
+          if (cmpName !== 0) return cmpName;
+          return (a.isoDate || '').localeCompare(b.isoDate || '');
+        });
+        const headers = ['Alumno/a', 'Fecha', 'Hora', 'Operación', 'Nivel', 'Cuenta', 'Resultado', 'Modo', 'Errores', 'Pistas', 'Tiempo (s)', 'Valoración'];
+        const csvLines = [headers.join(';')];
+        sortedAll.forEach((item) => {
+          csvLines.push([
+            `"${(item.studentName || fallbackStudentName).replace(/"/g, '""')}"`,
+            item.date,
+            item.time,
+            item.operation,
+            item.level,
+            item.statement,
+            `"${item.result}"`,
+            item.mode,
+            item.mistakes,
+            item.hints,
+            item.durationSec,
+            item.rating
+          ].join(';'));
+        });
+        const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName.replace('.xlsx', '.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+
+      SoundFX.correct();
+      const feedbackEl = document.getElementById('excel-download-feedback');
+      if (feedbackEl) {
+        feedbackEl.classList.remove('hidden');
+        feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold border bg-emerald-50 text-emerald-800 border-emerald-200';
+        feedbackEl.innerHTML = `✅ Archivo <b>${fileName}</b> descargado con <b>${studentsMap.size} ${studentsMap.size === 1 ? 'hoja de alumno/a' : 'hojas de alumnos'}</b> ordenadas por fecha.`;
+      }
+    }
+
+    async function sendResultsToGoogleDrive() {
+      const list = AppState.practiceHistory;
+      const feedbackEl = document.getElementById('excel-download-feedback');
+      const webhookInput = document.getElementById('input-drive-webhook');
+      const sendBtn = document.getElementById('btn-send-drive');
+
+      if (list.length === 0) return;
+
+      const scriptUrl = (webhookInput ? webhookInput.value : AppState.driveWebhookUrl).trim();
+      if (!isValidDriveScriptUrl(scriptUrl)) {
+        if (feedbackEl) {
+          feedbackEl.classList.remove('hidden');
+          feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold border bg-amber-50 text-amber-900 border-amber-200';
+          feedbackEl.innerHTML = '⚠️ Introduce primero una URL válida de Google Apps Script (pulsa <b>❓ Cómo vincular mi Drive</b> para ver los 3 pasos).';
+        }
+        return;
+      }
+
+      AppState.driveWebhookUrl = scriptUrl;
+      updateDriveSyncPill('idle');
+
+      const pendingRecords = list.filter((r) => !r.synced);
+      const recordsToSend = pendingRecords.length > 0 ? pendingRecords : list;
+      const studentInput = document.getElementById('input-student-name');
+      const studentName = (studentInput ? studentInput.value : AppState.studentName).trim() || 'Alumno';
+
+      if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.innerHTML = '<span>⏳</span><span>Sincronizando...</span>';
+      }
+
+      const ok = await autoSyncRecordsToDrive(recordsToSend);
+
+      if (ok) {
+        SoundFX.correct();
+        if (feedbackEl) {
+          feedbackEl.classList.remove('hidden');
+          feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold border bg-sky-50 text-sky-900 border-sky-200';
+          feedbackEl.innerHTML = `☁️ ¡Listo! ${recordsToSend.length} ${recordsToSend.length === 1 ? 'registro guardado' : 'registros guardados'} de <b>${studentName}</b> en <b>"Registro_Cuaderno_Mates"</b> de tu Google Drive.`;
+        }
+      } else {
+        SoundFX.error();
+        if (feedbackEl) {
+          feedbackEl.classList.remove('hidden');
+          feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold border bg-rose-50 text-rose-800 border-rose-200';
+          feedbackEl.innerHTML = '⚠️ No se pudo conectar con Google Drive. Comprueba tu conexión a internet y la URL del script.';
+        }
+      }
+
+      if (sendBtn) {
+        sendBtn.disabled = list.length === 0;
+        sendBtn.innerHTML = '<span>☁️</span><span>Sincronizar pendientes</span>';
+      }
+      renderResultsModalContent();
+    }
+
+    function openWelcomeStudentModal() {
+      const modal = document.getElementById('welcome-student-modal');
+      const input = document.getElementById('welcome-student-input');
+      const errBox = document.getElementById('welcome-student-error');
+
+      if (errBox) errBox.classList.add('hidden');
+      if (input) input.value = AppState.studentName || '';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => {
+        if (input) input.focus();
+      }, 60);
+    }
+
+    function closeWelcomeStudentModal() {
+      const modal = document.getElementById('welcome-student-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function validateFirstName(rawValue) {
+      const trimmed = (rawValue || '').trim();
+      if (!trimmed) {
+        return {
+          valid: false,
+          message: 'Por favor, escribe tu nombre de pila antes de entrar.'
+        };
+      }
+      if (/\s/.test(trimmed)) {
+        return {
+          valid: false,
+          message: 'Escribe solo tu primer nombre, sin espacios ni apellidos.'
+        };
+      }
+      if (!/^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ]{2,25}$/.test(trimmed)) {
+        return {
+          valid: false,
+          message: 'El nombre debe contener solo letras (entre 2 y 25 caracteres) y sin apellidos.'
+        };
+      }
+      const formatted = trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+      return { valid: true, name: formatted };
+    }
+
+    function updateStudentUI() {
+      const badgeBtn = document.getElementById('btn-student-badge');
+      const nameSpan = document.getElementById('header-student-name');
+      const modalInput = document.getElementById('input-student-name');
+
+      if (AppState.studentName) {
+        if (nameSpan) nameSpan.textContent = AppState.studentName;
+        if (badgeBtn) {
+          badgeBtn.classList.remove('hidden');
+          badgeBtn.classList.add('flex');
+        }
+        if (modalInput && modalInput !== document.activeElement) {
+          modalInput.value = AppState.studentName;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. RENDERIZADO DE LA CUADRÍCULA MATEMÁTICA (MULTIPLICACIÓN Y DIVISIÓN)
+    // -------------------------------------------------------------------------
+    function renderInteractiveCell(cellId, options = {}) {
+      const {
+        isSmall = false,
+        extraClasses = ''
+      } = options;
+
+      const value = AppState.userValues[cellId] !== undefined ? AppState.userValues[cellId] : '';
+      const step = getCurrentStep();
+      const isFlashing = AppState.lastFlashCellId === cellId;
+
+      const sizeClass = isSmall
+        ? 'w-7 h-7 sm:w-8 sm:h-8 text-xs sm:text-sm rounded-lg'
+        : 'w-10 h-11 sm:w-12 sm:h-13 text-xl sm:text-2xl rounded-xl';
+
+      let stateStyle = 'bg-white border border-slate-300 text-slate-800';
+      let cursorClass = '';
+      let clickableAttr = '';
+      let displayContent = value;
+
+      if (AppState.completed) {
+        stateStyle = 'bg-emerald-50/90 border-2 border-emerald-400 text-emerald-950 shadow-2xs';
+      } else if (AppState.stepByStep) {
+        const isCurrentTarget = step && step.targetCellId === cellId;
+        if (isCurrentTarget) {
+          stateStyle = 'bg-amber-50 border-2 border-amber-500 ring-4 ring-amber-200/80 text-amber-900 shadow-sm';
+          if (value === '') {
+            displayContent = '<span class="text-amber-500/80 animate-pulse">?</span>';
+          }
+        } else if (value !== '') {
+          stateStyle = 'bg-emerald-50/80 border border-emerald-300 text-emerald-900';
+        } else {
+          stateStyle = 'bg-white/75 border border-dashed border-slate-300 text-slate-400';
+        }
+      } else {
+        // Modo Libre
+        clickableAttr = `data-free-cell="${cellId}"`;
+        cursorClass = 'cursor-pointer';
+        const valStatus = AppState.freeValidation ? AppState.freeValidation[cellId] : null;
+        if (valStatus === 'ok') {
+          stateStyle = 'bg-emerald-50 border-2 border-emerald-500 text-emerald-900';
+        } else if (valStatus === 'bad') {
+          stateStyle = 'bg-rose-50 border-2 border-rose-500 text-rose-900';
+        } else if (AppState.selectedFreeCell === cellId) {
+          stateStyle = 'bg-indigo-50 border-2 border-indigo-600 ring-4 ring-indigo-200/80 text-indigo-950';
+        } else {
+          stateStyle = 'bg-white border-2 border-slate-300 hover:border-indigo-400 text-slate-800';
+        }
+      }
+
+      return `<div
+        id="cell_${cellId}"
+        ${clickableAttr}
+        class="${sizeClass} ${stateStyle} ${cursorClass} ${extraClasses} font-math flex items-center justify-center font-extrabold select-none transition-all ${
+          isFlashing ? 'animate-sparkle' : value !== '' ? 'animate-pop' : ''
+        }"
+      >${displayContent}</div>`;
+    }
+
+    function hasStepHighlight(step, type, placeIdx) {
+      if (!step || !step.highlights) return false;
+      return step.highlights.some((h) => h.type === type && h.p === placeIdx);
+    }
+
+    function renderMultiplicationGrid() {
+      const plan = AppState.plan;
+      const { totalCols, digitsA, digitsB, isTwoDigit, targetCells } = plan;
+      const step = AppState.stepByStep && !AppState.completed ? getCurrentStep() : null;
+
+      let html = '<div class="inline-flex flex-col items-end gap-1.5 select-none">';
+
+      // 1. Etiquetas de valor posicional (DM, UM, C, D, U)
+      html += '<div class="flex items-center gap-1.5 sm:gap-2">';
+      html += '<div class="w-7 sm:w-8"></div>';
+      for (let col = 0; col < totalCols; col++) {
+        const placeIdx = totalCols - 1 - col;
+        const label = PLACE_SHORT[placeIdx] || '';
+        const colorCls =
+          placeIdx === 0
+            ? 'text-blue-600 bg-blue-50'
+            : placeIdx === 1
+            ? 'text-rose-600 bg-rose-50'
+            : placeIdx === 2
+            ? 'text-emerald-600 bg-emerald-50'
+            : 'text-amber-700 bg-amber-50';
+        html += `<div class="w-10 sm:w-12 text-center">
+          ${label ? `<span class="inline-block px-1.5 py-0.5 rounded-md text-[10px] sm:text-[11px] font-extrabold ${colorCls}">${label}</span>` : ''}
+        </div>`;
+      }
+      html += '</div>';
+
+      // 2. Fila de llevadas superiores
+      html += '<div class="flex items-center gap-1.5 sm:gap-2 min-h-[2rem]">';
+      html += '<div class="w-7 sm:w-8 text-right text-[10px] font-extrabold text-rose-400 pr-1">Llev.</div>';
+      for (let col = 0; col < totalCols; col++) {
+        html += '<div class="w-10 sm:w-12 flex items-center justify-center gap-0.5">';
+        if (!isTwoDigit) {
+          const cid = `mul_carry_${col}`;
+          if (targetCells[cid] !== undefined) {
+            html += renderInteractiveCell(cid, { isSmall: true });
+          }
+        } else {
+          const c1 = `mul_carry1_${col}`;
+          const c2 = `mul_carry2_${col}`;
+          const hasC1 = targetCells[c1] !== undefined;
+          const hasC2 = targetCells[c2] !== undefined;
+          if (hasC1 && (!step || step.phase === 1 || AppState.userValues[c1] !== undefined || !AppState.stepByStep)) {
+            html += renderInteractiveCell(c1, { isSmall: true });
+          }
+          if (hasC2 && (!step || step.phase >= 2 || AppState.userValues[c2] !== undefined || !AppState.stepByStep)) {
+            html += renderInteractiveCell(c2, { isSmall: true });
+          }
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+
+      // 3. Fila del multiplicando (num1)
+      html += '<div class="flex items-center gap-1.5 sm:gap-2">';
+      html += '<div class="w-7 sm:w-8"></div>';
+      for (let col = 0; col < totalCols; col++) {
+        const placeIdx = totalCols - 1 - col;
+        const digit = digitsA[placeIdx];
+        const isHi = hasStepHighlight(step, 'A', placeIdx);
+        html += `<div id="mul_A_${placeIdx}" class="w-10 h-11 sm:w-12 sm:h-13 rounded-xl flex items-center justify-center font-math text-2xl sm:text-3xl font-extrabold transition-all ${
+          digit === undefined
+            ? 'text-transparent'
+            : isHi
+            ? 'bg-amber-100 text-amber-900 ring-2 ring-amber-400 scale-105'
+            : 'text-slate-800'
+        }">${digit !== undefined ? digit : ''}</div>`;
+      }
+      html += '</div>';
+
+      // 4. Fila del multiplicador (num2) con signo ×
+      html += '<div class="flex items-center gap-1.5 sm:gap-2 pb-1.5 border-b-[3px] border-slate-800">';
+      html += '<div class="w-7 sm:w-8 flex items-center justify-center font-math text-xl sm:text-2xl font-extrabold text-indigo-600">×</div>';
+      for (let col = 0; col < totalCols; col++) {
+        const placeIdx = totalCols - 1 - col;
+        const digit = digitsB[placeIdx];
+        const isHi = hasStepHighlight(step, 'B', placeIdx);
+        html += `<div id="mul_B_${placeIdx}" class="w-10 h-11 sm:w-12 sm:h-13 rounded-xl flex items-center justify-center font-math text-2xl sm:text-3xl font-extrabold transition-all ${
+          digit === undefined
+            ? 'text-transparent'
+            : isHi
+            ? 'bg-indigo-100 text-indigo-900 ring-2 ring-indigo-400 scale-105'
+            : 'text-slate-800'
+        }">${digit !== undefined ? digit : ''}</div>`;
+      }
+      html += '</div>';
+
+      // 5. Filas de resultados
+      if (!isTwoDigit) {
+        html += '<div class="flex items-center gap-1.5 sm:gap-2 pt-1">';
+        html += '<div class="w-7 sm:w-8"></div>';
+        for (let col = 0; col < totalCols; col++) {
+          const cellId = `mul_res_${col}`;
+          if (targetCells[cellId] !== undefined) {
+            html += renderInteractiveCell(cellId);
+          } else {
+            html += '<div class="w-10 h-11 sm:w-12 sm:h-13"></div>';
+          }
+        }
+        html += '</div>';
+      } else {
+        // Producto parcial 1 (unidades)
+        html += '<div class="flex items-center gap-1.5 sm:gap-2 pt-1">';
+        html += '<div class="w-7 sm:w-8"></div>';
+        for (let col = 0; col < totalCols; col++) {
+          const placeIdx = totalCols - 1 - col;
+          const cellId = `mul_p1_${col}`;
+          const isHi = hasStepHighlight(step, 'p1', placeIdx);
+          if (targetCells[cellId] !== undefined) {
+            html += renderInteractiveCell(cellId, {
+              extraClasses: isHi ? 'ring-2 ring-indigo-400 bg-indigo-50/70' : ''
+            });
+          } else {
+            html += '<div class="w-10 h-11 sm:w-12 sm:h-13"></div>';
+          }
+        }
+        html += '</div>';
+
+        // Llevadas de la suma (Fase 3)
+        const hasAnyAddCarry = Object.keys(targetCells).some((k) => k.startsWith('mul_carry_add_'));
+        if (hasAnyAddCarry) {
+          html += '<div class="flex items-center gap-1.5 sm:gap-2 min-h-[1.75rem]">';
+          html += '<div class="w-7 sm:w-8"></div>';
+          for (let col = 0; col < totalCols; col++) {
+            const cAdd = `mul_carry_add_${col}`;
+            html += '<div class="w-10 sm:w-12 flex items-center justify-center">';
+            if (targetCells[cAdd] !== undefined) {
+              html += renderInteractiveCell(cAdd, { isSmall: true });
+            }
+            html += '</div>';
+          }
+          html += '</div>';
+        }
+
+        // Producto parcial 2 (decenas desplazado) con signo +
+        html += '<div class="flex items-center gap-1.5 sm:gap-2 pb-1.5 border-b-[3px] border-slate-800">';
+        html += '<div class="w-7 sm:w-8 flex items-center justify-center font-math text-xl sm:text-2xl font-extrabold text-emerald-600">+</div>';
+        for (let col = 0; col < totalCols; col++) {
+          const placeIdx = totalCols - 1 - col;
+          const cellId = `mul_p2_${col}`;
+          const isHi = hasStepHighlight(step, 'p2', placeIdx);
+          if (col === totalCols - 1) {
+            html += '<div class="w-10 h-11 sm:w-12 sm:h-13 rounded-xl bg-slate-100/80 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 font-math text-base font-bold" title="Hueco de las unidades">·</div>';
+          } else if (targetCells[cellId] !== undefined) {
+            html += renderInteractiveCell(cellId, {
+              extraClasses: isHi ? 'ring-2 ring-indigo-400 bg-indigo-50/70' : ''
+            });
+          } else {
+            html += '<div class="w-10 h-11 sm:w-12 sm:h-13"></div>';
+          }
+        }
+        html += '</div>';
+
+        // Suma final
+        html += '<div class="flex items-center gap-1.5 sm:gap-2 pt-1">';
+        html += '<div class="w-7 sm:w-8"></div>';
+        for (let col = 0; col < totalCols; col++) {
+          const cellId = `mul_sum_${col}`;
+          if (targetCells[cellId] !== undefined) {
+            html += renderInteractiveCell(cellId);
+          } else {
+            html += '<div class="w-10 h-11 sm:w-12 sm:h-13"></div>';
+          }
+        }
+        html += '</div>';
+      }
+
+      html += '</div>';
+      return html;
+    }
+
+    function renderDivisionGrid() {
+      const plan = AppState.plan;
+      const { strD, strV, n, takeCount, quotientDigits, workRows } = plan;
+      const step = AppState.stepByStep && !AppState.completed ? getCurrentStep() : null;
+      const arcVisible = !AppState.stepByStep || AppState.completed || AppState.currentStepIdx > 0;
+
+      let html = '<div class="inline-flex items-start gap-3 sm:gap-4 select-none">';
+
+      // LADO IZQUIERDO: DIVIDENDO Y RESTOS PARCIALES
+      html += '<div class="flex flex-col gap-1.5">';
+
+      // 1. Arco superior sobre cifras tomadas
+      html += '<div class="flex items-end gap-1.5 h-4">';
+      if (arcVisible) {
+        html += `<div class="flex gap-1.5" style="width: calc(${takeCount} * 2.75rem + ${(takeCount - 1) * 0.375}rem);">
+          <div class="quotient-arc w-full animate-pop"></div>
+        </div>`;
+      } else if (step && step.kind === 'take_digits') {
+        html += `<div class="flex gap-1.5" style="width: calc(${takeCount} * 2.75rem + ${(takeCount - 1) * 0.375}rem);">
+          <div class="quotient-arc w-full opacity-45 animate-pulse"></div>
+        </div>`;
+      }
+      html += '</div>';
+
+      // 2. Cifras del dividendo
+      html += '<div class="flex items-center gap-1.5">';
+      for (let col = 0; col < n; col++) {
+        const ch = strD[col];
+        const isTakeStep = step && step.kind === 'take_digits';
+        const isBringDown = step && step.bringDownFromCol === col;
+        const extraClass = isTakeStep
+          ? 'cursor-pointer hover:bg-rose-50 hover:ring-2 hover:ring-rose-400 bg-rose-50/40 border border-rose-200'
+          : isBringDown
+          ? 'bg-amber-100 text-amber-900 ring-2 ring-amber-400 scale-105'
+          : 'text-slate-800';
+
+        html += `<div
+          id="div_d_${col}"
+          ${isTakeStep ? `data-take-col="${col}"` : ''}
+          class="w-10 h-11 sm:w-12 sm:h-13 rounded-xl flex items-center justify-center font-math text-2xl sm:text-3xl font-extrabold transition-all ${extraClass}"
+        >${ch}</div>`;
+      }
+      html += '</div>';
+
+      // 3. Filas de trabajo (restas intermedias y restos parciales + cifra bajada)
+      workRows.forEach((row, rIdx) => {
+        const isLastWorkRow = rIdx === workRows.length - 1;
+        html += `<div class="flex items-center gap-1.5 ${
+          row.type === 'sub' ? 'pb-1.5 border-b-2 border-slate-700' : ''
+        }">`;
+
+        for (let col = 0; col < n; col++) {
+          if (row.type === 'sub') {
+            if (row.cols.includes(col)) {
+              const cellId = `div_sub_${row.rowIdx}_${col}`;
+              html += renderInteractiveCell(cellId);
+            } else if (col === row.minusCol && !row.cols.includes(col)) {
+              html += '<div class="w-10 h-11 sm:w-12 sm:h-13 flex items-center justify-end pr-1 font-math text-xl font-extrabold text-rose-600">−</div>';
+            } else {
+              html += '<div class="w-10 h-11 sm:w-12 sm:h-13"></div>';
+            }
+          } else {
+            // Fila 'rem'
+            if (row.cols.includes(col)) {
+              const cellId = `div_rem_${row.rowIdx}_${col}`;
+              html += renderInteractiveCell(cellId);
+            } else if (row.downCol === col) {
+              const downCellId = `div_down_${row.rowIdx}_${col}`;
+              html += renderInteractiveCell(downCellId);
+            } else {
+              html += '<div class="w-10 h-11 sm:w-12 sm:h-13"></div>';
+            }
+          }
+        }
+
+        // Cierre tradicional español (//) junto al resto final al terminar
+        if (isLastWorkRow && row.type === 'rem' && AppState.completed) {
+          html += '<span class="ml-1 font-math text-lg font-extrabold text-emerald-600 animate-pop" title="Fin de la división">//</span>';
+        }
+
+        html += '</div>';
+      });
+
+      html += '</div>';
+
+      // LADO DERECHO: CAJÓN DEL DIVISOR Y COCIENTE (|___)
+      html += '<div class="flex flex-col pt-5">';
+
+      // Divisor
+      const hiDivisor = step && step.highlightDivisor;
+      html += `<div id="div_divisor_box" class="div-box-divisor px-4 py-2 min-w-[5.5rem] sm:min-w-[6.5rem] flex items-center justify-center font-math text-2xl sm:text-3xl font-extrabold transition-all ${
+        hiDivisor ? 'bg-indigo-50 text-indigo-800' : 'text-slate-800'
+      }">${strV}</div>`;
+
+      // Cociente
+      html += '<div class="div-box-quotient px-3 pt-2.5 pb-1 flex items-center gap-1.5">';
+      for (let q = 0; q < quotientDigits.length; q++) {
+        html += renderInteractiveCell(`div_q_${q}`);
+      }
+      html += '</div>';
+
+      html += '</div>';
+      html += '</div>';
+      return html;
+    }
+
+    function renderMathGrid() {
+      const container = document.getElementById('math-grid-container');
+      if (!container || !AppState.plan) return;
+
+      if (AppState.plan.type === 'mul') {
+        container.innerHTML = renderMultiplicationGrid();
+      } else {
+        container.innerHTML = renderDivisionGrid();
+      }
+      AppState.lastFlashCellId = null;
+    }
+
+    function renderControlsUI() {
+      const btnMul = document.getElementById('btn-op-mul');
+      const btnDiv = document.getElementById('btn-op-div');
+      const btnD1 = document.getElementById('btn-digits-1');
+      const btnD2 = document.getElementById('btn-digits-2');
+      const btnStep = document.getElementById('btn-mode-step');
+      const btnFree = document.getElementById('btn-mode-free');
+      const labelDigitsRole = document.getElementById('label-digits-role');
+
+      const activeBtnClass = 'bg-white text-indigo-700 shadow-xs';
+      const inactiveBtnClass = 'text-slate-600 hover:text-slate-900';
+
+      btnMul.className = `py-2 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+        AppState.operation === 'mul' ? activeBtnClass : inactiveBtnClass
+      }`;
+      btnDiv.className = `py-2 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+        AppState.operation === 'div' ? activeBtnClass : inactiveBtnClass
+      }`;
+
+      labelDigitsRole.textContent = AppState.operation === 'mul' ? '2. Multiplicador' : '2. Divisor';
+
+      btnD1.className = `py-2 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+        AppState.digits === 1 ? activeBtnClass : inactiveBtnClass
+      }`;
+      btnD2.className = `py-2 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+        AppState.digits === 2 ? activeBtnClass : inactiveBtnClass
+      }`;
+
+      btnStep.className = `py-2 px-2 rounded-lg text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1 cursor-pointer ${
+        AppState.stepByStep ? activeBtnClass : inactiveBtnClass
+      }`;
+      btnFree.className = `py-2 px-2 rounded-lg text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1 cursor-pointer ${
+        !AppState.stepByStep ? activeBtnClass : inactiveBtnClass
+      }`;
+
+      // Cabecera de la hoja del cuaderno
+      const badge = document.getElementById('sheet-badge');
+      const stmt = document.getElementById('sheet-statement');
+      const divOpts = document.getElementById('division-options-bar');
+      const chkSub = document.getElementById('chk-show-subtraction');
+
+      if (AppState.operation === 'mul') {
+        badge.textContent = `Multiplicación · ${AppState.digits === 1 ? '1 cifra' : '2 cifras'}`;
+        stmt.textContent = `${AppState.num1} × ${AppState.num2}`;
+        divOpts.classList.add('hidden');
+        divOpts.classList.remove('flex');
+      } else {
+        badge.textContent = `División · ${AppState.digits === 1 ? '1 cifra' : '2 cifras'}`;
+        stmt.textContent = `${AppState.num1} ÷ ${AppState.num2}`;
+        divOpts.classList.remove('hidden');
+        divOpts.classList.add('flex');
+        chkSub.checked = AppState.showSubtraction;
+      }
+
+      // Botonera inferior del teclado según modo
+      const stepActions = document.getElementById('step-mode-actions');
+      const freeActions = document.getElementById('free-mode-actions');
+      if (AppState.stepByStep) {
+        stepActions.classList.remove('hidden');
+        stepActions.classList.add('flex');
+        freeActions.classList.add('hidden');
+        freeActions.classList.remove('flex');
+      } else {
+        stepActions.classList.add('hidden');
+        stepActions.classList.remove('flex');
+        freeActions.classList.remove('hidden');
+        freeActions.classList.add('flex');
+      }
+
+      // Tabla de ayuda del divisor (solo en división)
+      const divTableCard = document.getElementById('divisor-table-card');
+      const divTableTitle = document.getElementById('divisor-table-title');
+      const divTableBody = document.getElementById('divisor-table-body');
+      const divTableArrow = document.getElementById('divisor-table-arrow');
+
+      if (AppState.operation === 'div') {
+        divTableCard.classList.remove('hidden');
+        divTableTitle.textContent = `Tabla de ayuda del ${AppState.num2}`;
+        divTableArrow.textContent = AppState.showDivisorTable ? '▲ Ocultar' : '▼ Mostrar';
+        if (AppState.showDivisorTable) {
+          divTableBody.classList.remove('hidden');
+          let itemsHtml = '';
+          for (let m = 1; m <= 9; m++) {
+            itemsHtml += `<div class="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-center font-math text-xs font-bold text-slate-700">
+              ${AppState.num2} × ${m} = <span class="text-indigo-700 font-extrabold">${AppState.num2 * m}</span>
+            </div>`;
+          }
+          divTableBody.innerHTML = itemsHtml;
+        } else {
+          divTableBody.classList.add('hidden');
+        }
+      } else {
+        divTableCard.classList.add('hidden');
+      }
+    }
+
+    function renderTutorPanel() {
+      const titleEl = document.getElementById('tutor-title');
+      const subtitleEl = document.getElementById('tutor-subtitle');
+      const msgEl = document.getElementById('tutor-message');
+      const takeWrap = document.getElementById('take-digits-action');
+      const takeBtnText = document.getElementById('btn-take-digits-text');
+      const pillEl = document.getElementById('step-counter-pill');
+      const barEl = document.getElementById('exercise-progress-bar');
+
+      if (!AppState.plan) return;
+
+      const totalSteps = AppState.plan.steps.length;
+      const doneSteps = AppState.completed ? totalSteps : AppState.currentStepIdx;
+      const pct = totalSteps > 0 ? Math.round((doneSteps / totalSteps) * 100) : 0;
+
+      if (AppState.stepByStep) {
+        pillEl.classList.remove('hidden');
+        pillEl.textContent = AppState.completed ? '¡Completado!' : `Paso ${Math.min(AppState.currentStepIdx + 1, totalSteps)}/${totalSteps}`;
+        barEl.style.width = `${pct}%`;
+      } else {
+        pillEl.classList.add('hidden');
+        const filled = Object.keys(AppState.userValues).filter((k) => AppState.userValues[k] !== '').length;
+        const totalCells = Object.keys(AppState.plan.targetCells).length;
+        barEl.style.width = totalCells > 0 ? `${Math.round((filled / totalCells) * 100)}%` : '0%';
+      }
+
+      if (AppState.completed) {
+        titleEl.textContent = '¡Operación completada!';
+        subtitleEl.textContent = '¡Enhorabuena! Lo has resuelto genial';
+        takeWrap.classList.add('hidden');
+
+        const autoDriveNote =
+          AppState.autoSyncDrive && isValidDriveScriptUrl(AppState.driveWebhookUrl)
+            ? `<div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 text-xs font-extrabold">
+                <span>☁️</span><span>Guardado automáticamente en Google Drive</span>
+              </div>`
+            : '';
+
+        if (AppState.plan.type === 'mul') {
+          const prod = AppState.num1 * AppState.num2;
+          msgEl.innerHTML = `🎉 <b>¡Muy bien!</b> Has completado la multiplicación:<br/>
+            <span class="inline-block mt-1.5 px-3 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-math font-extrabold">
+              ${AppState.num1} × ${AppState.num2} = ${prod}
+            </span><br/>
+            ${autoDriveNote}
+            <span class="text-xs text-slate-600 mt-1.5 block">Pulsa <b>🎲 Nuevo</b> para practicar otro ejercicio.</span>`;
+        } else {
+          const { finalQuotient, finalRemainder } = AppState.plan;
+          msgEl.innerHTML = `🎉 <b>¡Genial!</b> Has terminado la división.<br/>
+            <div class="mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950">
+              <b>Prueba de la división:</b><br/>
+              <span class="font-math font-extrabold">${AppState.num2} × ${finalQuotient} + ${finalRemainder} = ${AppState.num1}</span>
+            </div>
+            ${autoDriveNote}`;
+        }
+        return;
+      }
+
+      if (!AppState.stepByStep) {
+        titleEl.textContent = 'Modo Libre (Sin guía)';
+        subtitleEl.textContent = 'Toca cada casilla y escribe el resultado';
+        takeWrap.classList.add('hidden');
+        msgEl.innerHTML = `Rellena todas las casillas de la cuadrícula por tu cuenta. Cuando termines, pulsa <b>✅ Comprobar resultado</b> para corregir tu ejercicio.`;
+        return;
+      }
+
+      const step = getCurrentStep();
+      if (!step) return;
+
+      titleEl.textContent = 'Guía paso a paso';
+      subtitleEl.textContent = step.kind === 'take_digits' ? 'Paso inicial de la división' : 'Escribe en la casilla iluminada';
+      msgEl.innerHTML = step.description;
+
+      if (step.kind === 'take_digits') {
+        takeWrap.classList.remove('hidden');
+        takeBtnText.textContent = `Coger el ${step.initialPartial} del dividendo`;
+      } else {
+        takeWrap.classList.add('hidden');
+      }
+    }
+
+    function renderAll() {
+      renderControlsUI();
+      renderMathGrid();
+      renderTutorPanel();
+    }
+
+    function openCustomModal() {
+      const modal = document.getElementById('custom-modal');
+      const title = document.getElementById('modal-title');
+      const l1 = document.getElementById('label-num1');
+      const l2 = document.getElementById('label-num2');
+      const in1 = document.getElementById('input-num1');
+      const in2 = document.getElementById('input-num2');
+      const err = document.getElementById('custom-error');
+
+      err.classList.add('hidden');
+
+      if (AppState.operation === 'mul') {
+        title.textContent = 'Personalizar Multiplicación';
+        l1.textContent = 'Multiplicando (1 a 9999)';
+        l2.textContent = 'Multiplicador (1 a 99)';
+        in1.min = 1;
+        in1.max = 9999;
+        in2.min = 1;
+        in2.max = 99;
+      } else {
+        title.textContent = 'Personalizar División';
+        l1.textContent = 'Dividendo (10 a 9999)';
+        l2.textContent = 'Divisor (2 a 99)';
+        in1.min = 10;
+        in1.max = 9999;
+        in2.min = 2;
+        in2.max = 99;
+      }
+
+      in1.value = AppState.num1;
+      in2.value = AppState.num2;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      in1.focus();
+    }
+
+    function closeCustomModal() {
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // -------------------------------------------------------------------------
+    // 8.5 MOTOR DEL TUTORIAL DE AUTOEJECUCIÓN (5 LECCIONES INTERACTIVAS)
+    // -------------------------------------------------------------------------
+    const TutorialEngine = (() => {
+      let active = false;
+      let playing = false;
+      let currentLessonId = 'tour';
+      let speedKey = 'normal'; // 'slow' | 'normal' | 'fast'
+      let stepIndex = 0;
+      let frames = [];
+      let timerId = null;
+      let subTimerId = null;
+      let savedSnapshot = null;
+
+      const SPEEDS = {
+        slow: 3600,
+        normal: 2300,
+        fast: 1250
+      };
+
+      const LESSON_META = {
+        tour: { title: 'Cómo funciona Cuaderno de Mates', op: 'mul', digits: 1 },
+        mul1: { title: 'Multiplicación de 1 cifra (246 × 3)', op: 'mul', digits: 1, n1: 246, n2: 3 },
+        mul2: { title: 'Multiplicación de 2 cifras (134 × 23)', op: 'mul', digits: 2, n1: 134, n2: 23 },
+        div1: { title: 'División de 1 cifra (475 ÷ 3)', op: 'div', digits: 1, n1: 475, n2: 3 },
+        div2: { title: 'División de 2 cifras (528 ÷ 24)', op: 'div', digits: 2, n1: 528, n2: 24 }
+      };
+
+      function clearTimers() {
+        if (timerId) {
+          clearTimeout(timerId);
+          timerId = null;
+        }
+        if (subTimerId) {
+          clearTimeout(subTimerId);
+          subTimerId = null;
+        }
+      }
+
+      function clearSpotlights() {
+        document.querySelectorAll('.tutorial-spotlight').forEach((el) => {
+          el.classList.remove('tutorial-spotlight');
+        });
+      }
+
+      function hidePointer() {
+        const ptr = document.getElementById('tutorial-pointer');
+        if (ptr) {
+          ptr.classList.add('opacity-0');
+          setTimeout(() => {
+            if (!active) ptr.classList.add('hidden');
+          }, 220);
+        }
+      }
+
+      function movePointerToElement(el, badgeText = '') {
+        const ptr = document.getElementById('tutorial-pointer');
+        const badge = document.getElementById('tutorial-pointer-badge');
+        if (!ptr || !el) {
+          hidePointer();
+          return;
+        }
+        const rect = el.getBoundingClientRect();
+        const top = Math.min(window.innerHeight - 48, Math.max(8, rect.top + rect.height * 0.55));
+        const left = Math.min(window.innerWidth - 70, Math.max(8, rect.left + rect.width * 0.55));
+
+        ptr.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          ptr.classList.remove('opacity-0');
+          ptr.style.top = `${top}px`;
+          ptr.style.left = `${left}px`;
+        });
+
+        if (badgeText) {
+          badge.textContent = badgeText;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      function buildTourFrames() {
+        return [
+          {
+            spotlightId: 'ctrl-operation',
+            pointerTarget: 'ctrl-operation',
+            pointerBadge: 'Operación',
+            narration: '<b>1. Elige la operación:</b> Aquí arriba puedes cambiar en cualquier momento entre <b>Multiplicar (✖️)</b> y <b>Dividir (➗)</b>.'
+          },
+          {
+            spotlightId: 'ctrl-digits',
+            pointerTarget: 'ctrl-digits',
+            pointerBadge: '1 o 2 cifras',
+            narration: '<b>2. Elige 1 o 2 cifras:</b> Decide si quieres practicar con multiplicador o divisor de <b>1 cifra</b> o subir el reto a <b>2 cifras</b>.'
+          },
+          {
+            spotlightId: 'ctrl-mode',
+            pointerTarget: 'ctrl-mode',
+            pointerBadge: 'Modo guía',
+            narration: '<b>3. Paso a paso o Modo Libre:</b> En <b>Paso a paso</b> el cuaderno te guía cifra a cifra; en <b>Modo Libre</b> resuelves toda la cuenta y luego compruebas.'
+          },
+          {
+            spotlightId: 'ctrl-actions',
+            pointerTarget: 'ctrl-actions',
+            pointerBadge: 'Nuevo / Elegir',
+            narration: '<b>4. Genera o inventa cuentas:</b> Pulsa <b>🎲 Nuevo</b> para ejercicios aleatorios o <b>✏️ Elegir</b> para escribir los números que tú quieras.'
+          },
+          {
+            spotlightId: 'notebook-card',
+            pointerTarget: 'keypad-section',
+            pointerBadge: 'Cuaderno + Teclado',
+            narration: '<b>5. Escribe en la cuadrícula:</b> Usa los botones numéricos de abajo o el teclado de tu ordenador para rellenar cada casilla iluminada.'
+          },
+          {
+            spotlightId: 'btn-export-results',
+            pointerTarget: 'btn-export-results',
+            pointerBadge: 'Informe Excel',
+            narration: '<b>6. Descarga tus resultados en Excel:</b> Todas tus prácticas completadas se guardan automáticamente para descargarlas en un archivo <b>.xlsx</b>.'
+          }
+        ];
+      }
+
+      function buildAlgorithmFrames(lessonId) {
+        const meta = LESSON_META[lessonId];
+        AppState.operation = meta.op;
+        AppState.digits = meta.digits;
+        AppState.stepByStep = true;
+        AppState.showSubtraction = false;
+        AppState.num1 = meta.n1;
+        AppState.num2 = meta.n2;
+        AppState.currentStepIdx = 0;
+        AppState.userValues = {};
+        AppState.completed = false;
+        AppState.plan =
+          meta.op === 'mul'
+            ? buildMultiplicationPlan(meta.n1, meta.n2)
+            : buildDivisionPlan(meta.n1, meta.n2, false);
+
+        renderAll();
+
+        const resultFrames = [
+          {
+            stepIdx: 0,
+            valuesSnapshot: {},
+            completed: false,
+            narration: `<b>¡Observa cómo se resuelve!</b> Vamos a realizar <b>${meta.n1} ${meta.op === 'mul' ? '×' : '÷'} ${meta.n2}</b> paso a paso. Fíjate dónde señala el lápiz.`
+          }
+        ];
+
+        const simValues = {};
+        AppState.plan.steps.forEach((step, idx) => {
+          if (step.kind !== 'take_digits' && step.targetCellId) {
+            simValues[step.targetCellId] = step.expected;
+          }
+          const isLast = idx === AppState.plan.steps.length - 1;
+          resultFrames.push({
+            stepIdx: idx,
+            nextStepIdx: idx + 1,
+            valuesSnapshot: { ...simValues },
+            flashCellId: step.targetCellId || null,
+            completed: isLast,
+            stepObj: step,
+            narration: step.description
+          });
+        });
+
+        return resultFrames;
+      }
+
+      function applyFrame(idx) {
+        clearSpotlights();
+        const frame = frames[idx];
+        if (!frame) return;
+
+        const total = frames.length;
+        const pct = Math.round(((idx + 1) / total) * 100);
+        document.getElementById('tutorial-step-badge').textContent = `Paso ${idx + 1} de ${total}`;
+        document.getElementById('tutorial-lesson-title').textContent = LESSON_META[currentLessonId].title;
+        document.getElementById('tutorial-narration').innerHTML = frame.narration;
+        document.getElementById('tutorial-progress-bar').style.width = `${pct}%`;
+
+        const practiceBtn = document.getElementById('btn-tut-practice-now');
+        if (idx === total - 1) {
+          practiceBtn.classList.remove('hidden');
+        } else {
+          practiceBtn.classList.add('hidden');
+        }
+
+        if (currentLessonId === 'tour') {
+          if (frame.spotlightId) {
+            const spotEl = document.getElementById(frame.spotlightId);
+            if (spotEl) {
+              spotEl.classList.add('tutorial-spotlight');
+              spotEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          }
+          const ptrEl = document.getElementById(frame.pointerTarget || frame.spotlightId);
+          movePointerToElement(ptrEl, frame.pointerBadge || '');
+          return;
+        }
+
+        // Lecciones algorítmicas (mul1, mul2, div1, div2)
+        if (idx === 0) {
+          AppState.currentStepIdx = 0;
+          AppState.userValues = {};
+          AppState.completed = false;
+          renderAll();
+          const gridEl = document.getElementById('math-grid-container');
+          movePointerToElement(gridEl, 'Empezamos');
+          return;
+        }
+
+        // Primero señalar origen (cifras implicadas) y luego escribir en destino con destello
+        const stepObj = frame.stepObj;
+        let sourceEl = null;
+        if (stepObj && stepObj.highlights && stepObj.highlights.length > 0) {
+          const h = stepObj.highlights[0];
+          if (h.type === 'A') sourceEl = document.getElementById(`mul_A_${h.p}`);
+          else if (h.type === 'B') sourceEl = document.getElementById(`mul_B_${h.p}`);
+          else if (h.type === 'p1') sourceEl = document.getElementById(`cell_mul_p1_${AppState.plan.totalCols - 1 - h.p}`);
+        } else if (stepObj && stepObj.highlightDivisor) {
+          sourceEl = document.getElementById('div_divisor_box');
+        } else if (stepObj && stepObj.bringDownFromCol !== undefined) {
+          sourceEl = document.getElementById(`div_d_${stepObj.bringDownFromCol}`);
+        }
+
+        const commitWrite = () => {
+          AppState.userValues = { ...frame.valuesSnapshot };
+          AppState.currentStepIdx = frame.nextStepIdx;
+          AppState.completed = frame.completed;
+          AppState.lastFlashCellId = frame.flashCellId;
+          SoundFX.pop();
+          renderAll();
+
+          if (frame.flashCellId) {
+            const destEl = document.getElementById(`cell_${frame.flashCellId}`);
+            movePointerToElement(destEl, `Escribe ${stepObj.expected}`);
+          } else if (stepObj && stepObj.kind === 'take_digits') {
+            const dEl = document.getElementById(`div_d_${stepObj.takeCount - 1}`);
+            movePointerToElement(dEl, `Coge ${stepObj.initialPartial}`);
+          }
+        };
+
+        if (sourceEl && playing) {
+          movePointerToElement(sourceEl, 'Fíjate aquí');
+          subTimerId = setTimeout(commitWrite, Math.min(650, Math.round(SPEEDS[speedKey] * 0.34)));
+        } else {
+          commitWrite();
+        }
+      }
+
+      function scheduleNext() {
+        clearTimers();
+        if (!active || !playing) return;
+        if (stepIndex >= frames.length - 1) {
+          playing = false;
+          updatePlayPauseUI();
+          return;
+        }
+        timerId = setTimeout(() => {
+          stepIndex++;
+          applyFrame(stepIndex);
+          scheduleNext();
+        }, SPEEDS[speedKey]);
+      }
+
+      function updatePlayPauseUI() {
+        const btn = document.getElementById('btn-tut-playpause');
+        if (btn) {
+          btn.innerHTML = playing ? '⏸️ Pausar' : '▶️ Reanudar';
+        }
+      }
+
+      function updateLessonTabsUI() {
+        document.querySelectorAll('.tutorial-lesson-btn').forEach((btn) => {
+          const isSelected = btn.getAttribute('data-lesson') === currentLessonId;
+          btn.className = `tutorial-lesson-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+            isSelected
+              ? 'bg-amber-500 text-white shadow-2xs'
+              : 'bg-white hover:bg-amber-100 text-amber-950 border border-amber-200'
+          }`;
+        });
+
+        document.querySelectorAll('.tut-speed-btn').forEach((btn) => {
+          const isSelected = btn.getAttribute('data-speed') === speedKey;
+          btn.className = `tut-speed-btn px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer ${
+            isSelected ? 'bg-white text-amber-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+          }`;
+        });
+      }
+
+      function selectLesson(lessonId) {
+        clearTimers();
+        clearSpotlights();
+        currentLessonId = lessonId;
+        stepIndex = 0;
+        playing = true;
+        updateLessonTabsUI();
+        updatePlayPauseUI();
+
+        if (lessonId === 'tour') {
+          frames = buildTourFrames();
+        } else {
+          frames = buildAlgorithmFrames(lessonId);
+        }
+
+        applyFrame(0);
+        scheduleNext();
+      }
+
+      function start(lessonId = 'tour') {
+        if (!active) {
+          savedSnapshot = {
+            operation: AppState.operation,
+            digits: AppState.digits,
+            stepByStep: AppState.stepByStep,
+            showSubtraction: AppState.showSubtraction,
+            num1: AppState.num1,
+            num2: AppState.num2
+          };
+        }
+        active = true;
+        document.getElementById('tutorial-panel').classList.remove('hidden');
+        selectLesson(lessonId);
+      }
+
+      function exit(practiceCurrentLesson = false) {
+        clearTimers();
+        clearSpotlights();
+        hidePointer();
+        active = false;
+        playing = false;
+        document.getElementById('tutorial-panel').classList.add('hidden');
+
+        if (practiceCurrentLesson && currentLessonId !== 'tour') {
+          const meta = LESSON_META[currentLessonId];
+          AppState.operation = meta.op;
+          AppState.digits = meta.digits;
+          AppState.stepByStep = true;
+          startExercise();
+          return;
+        }
+
+        if (savedSnapshot) {
+          AppState.operation = savedSnapshot.operation;
+          AppState.digits = savedSnapshot.digits;
+          AppState.stepByStep = savedSnapshot.stepByStep;
+          AppState.showSubtraction = savedSnapshot.showSubtraction;
+          startExercise(savedSnapshot.num1, savedSnapshot.num2);
+          savedSnapshot = null;
+        }
+      }
+
+      return {
+        isActive: () => active,
+        start,
+        exit,
+        selectLesson,
+        togglePlayPause() {
+          if (!active) return;
+          if (!playing && stepIndex >= frames.length - 1) {
+            stepIndex = 0;
+            playing = true;
+            updatePlayPauseUI();
+            applyFrame(0);
+            scheduleNext();
+            return;
+          }
+          playing = !playing;
+          updatePlayPauseUI();
+          if (playing) scheduleNext();
+          else clearTimers();
+        },
+        prev() {
+          if (!active) return;
+          clearTimers();
+          playing = false;
+          updatePlayPauseUI();
+          stepIndex = Math.max(0, stepIndex - 1);
+          applyFrame(stepIndex);
+        },
+        next() {
+          if (!active) return;
+          clearTimers();
+          playing = false;
+          updatePlayPauseUI();
+          stepIndex = Math.min(frames.length - 1, stepIndex + 1);
+          applyFrame(stepIndex);
+        },
+        setSpeed(newSpeed) {
+          if (!SPEEDS[newSpeed]) return;
+          speedKey = newSpeed;
+          updateLessonTabsUI();
+          if (active && playing) scheduleNext();
+        }
+      };
+    })();
+
+    // -------------------------------------------------------------------------
+    // 9. INICIALIZACIÓN Y EVENTOS DE USUARIO
+    // -------------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      // Botones de operación
+      document.getElementById('btn-op-mul').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        if (AppState.operation !== 'mul') {
+          AppState.operation = 'mul';
+          SoundFX.pop();
+          startExercise();
+        }
+      });
+
+      document.getElementById('btn-op-div').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        if (AppState.operation !== 'div') {
+          AppState.operation = 'div';
+          SoundFX.pop();
+          startExercise();
+        }
+      });
+
+      // Botones de 1 o 2 cifras
+      document.getElementById('btn-digits-1').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        if (AppState.digits !== 1) {
+          AppState.digits = 1;
+          SoundFX.pop();
+          startExercise();
+        }
+      });
+
+      document.getElementById('btn-digits-2').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        if (AppState.digits !== 2) {
+          AppState.digits = 2;
+          SoundFX.pop();
+          startExercise();
+        }
+      });
+
+      // Botones de Modo Paso a Paso vs Modo Libre
+      document.getElementById('btn-mode-step').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        if (!AppState.stepByStep) {
+          AppState.stepByStep = true;
+          SoundFX.pop();
+          resetCurrentExercise();
+        }
+      });
+
+      document.getElementById('btn-mode-free').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        if (AppState.stepByStep) {
+          AppState.stepByStep = false;
+          SoundFX.pop();
+          resetCurrentExercise();
+        }
+      });
+
+      // Nuevo ejercicio y reinicio
+      document.getElementById('btn-new-exercise').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        SoundFX.pop();
+        startExercise();
+      });
+
+      document.getElementById('btn-reset-exercise').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        SoundFX.pop();
+        resetCurrentExercise();
+      });
+
+      // Opción resta intermedia en división
+      document.getElementById('chk-show-subtraction').addEventListener('change', (e) => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        AppState.showSubtraction = e.target.checked;
+        SoundFX.pop();
+        resetCurrentExercise();
+      });
+
+      // Tabla de ayuda del divisor
+      document.getElementById('btn-toggle-divisor-table').addEventListener('click', () => {
+        AppState.showDivisorTable = !AppState.showDivisorTable;
+        SoundFX.pop();
+        renderControlsUI();
+      });
+
+      // Botón coger cifras iniciales en división
+      document.getElementById('btn-take-digits').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) return;
+        const step = getCurrentStep();
+        if (step && step.kind === 'take_digits') {
+          hideFeedback();
+          advanceStep();
+        }
+      });
+
+      // Delegación de clics sobre la cuadrícula (seleccionar celda en modo Libre o coger cifras en división)
+      document.getElementById('math-grid-container').addEventListener('click', (e) => {
+        if (TutorialEngine.isActive()) return;
+
+        const takeEl = e.target.closest('[data-take-col]');
+        if (takeEl && AppState.stepByStep && !AppState.completed) {
+          const step = getCurrentStep();
+          if (step && step.kind === 'take_digits') {
+            const clickedIdx = parseInt(takeEl.getAttribute('data-take-col'), 10);
+            const neededEndIdx = step.takeCount - 1;
+            if (clickedIdx === neededEndIdx) {
+              hideFeedback();
+              advanceStep();
+            } else if (clickedIdx < neededEndIdx) {
+              AppState.mistakesCount++;
+              SoundFX.error();
+              showFeedback(`Ese número es menor que el divisor (${AppState.num2}). ¡Coge hasta la cifra ${step.takeCount} para formar ${step.initialPartial}!`, 'info');
+            } else {
+              AppState.mistakesCount++;
+              SoundFX.error();
+              showFeedback(`Con las ${step.takeCount} primeras cifras (${step.initialPartial}) ya es suficiente porque ${step.initialPartial} ≥ ${AppState.num2}.`, 'info');
+            }
+          }
+          return;
+        }
+
+        const freeEl = e.target.closest('[data-free-cell]');
+        if (freeEl && !AppState.stepByStep && !AppState.completed) {
+          AppState.selectedFreeCell = freeEl.getAttribute('data-free-cell');
+          SoundFX.pop();
+          renderMathGrid();
+        }
+      });
+
+      // Teclado numérico en pantalla
+      document.querySelectorAll('.digit-key').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          handleDigitInput(btn.getAttribute('data-digit'));
+        });
+      });
+
+      document.getElementById('btn-backspace').addEventListener('click', handleBackspace);
+      document.getElementById('btn-hint-step').addEventListener('click', handleHintOrCompleteStep);
+      document.getElementById('btn-free-check').addEventListener('click', checkFreeModeSolution);
+      document.getElementById('btn-free-reveal').addEventListener('click', revealFreeModeSolution);
+
+      // Teclado físico del ordenador
+      document.addEventListener('keydown', (e) => {
+        const welcomeModalOpen = !document.getElementById('welcome-student-modal').classList.contains('hidden');
+        if (welcomeModalOpen) {
+          return;
+        }
+
+        const customModalOpen = !document.getElementById('custom-modal').classList.contains('hidden');
+        if (customModalOpen) {
+          if (e.key === 'Escape') closeCustomModal();
+          return;
+        }
+
+        const resultsModalOpen = !document.getElementById('results-modal').classList.contains('hidden');
+        if (resultsModalOpen) {
+          if (e.key === 'Escape') closeResultsModal();
+          return;
+        }
+
+        if (TutorialEngine.isActive()) {
+          if (e.key === 'Escape') TutorialEngine.exit();
+          else if (e.key === 'ArrowRight') TutorialEngine.next();
+          else if (e.key === 'ArrowLeft') TutorialEngine.prev();
+          else if (e.key === ' ') {
+            e.preventDefault();
+            TutorialEngine.togglePlayPause();
+          }
+          return;
+        }
+
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          handleDigitInput(e.key);
+        } else if (e.key === 'Backspace' || e.key === 'Delete') {
+          e.preventDefault();
+          handleBackspace();
+        } else if (e.key === 'Enter') {
+          const step = getCurrentStep();
+          if (AppState.stepByStep && step && step.kind === 'take_digits') {
+            e.preventDefault();
+            advanceStep();
+          }
+        }
+      });
+
+      // Control de sonido
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        const isOn = SoundFX.toggle();
+        document.getElementById('sound-icon').textContent = isOn ? '🔊' : '🔇';
+        document.getElementById('sound-label').textContent = isOn ? 'Sonido ON' : 'Sonido OFF';
+        if (isOn) SoundFX.pop();
+      });
+
+      // Tutorial de autoejecución
+      document.getElementById('btn-tutorial-auto').addEventListener('click', () => {
+        SoundFX.pop();
+        if (TutorialEngine.isActive()) {
+          TutorialEngine.exit();
+        } else {
+          TutorialEngine.start('tour');
+        }
+      });
+
+      document.getElementById('btn-tutorial-exit').addEventListener('click', () => TutorialEngine.exit());
+      document.getElementById('btn-tut-playpause').addEventListener('click', () => TutorialEngine.togglePlayPause());
+      document.getElementById('btn-tut-prev').addEventListener('click', () => TutorialEngine.prev());
+      document.getElementById('btn-tut-next').addEventListener('click', () => TutorialEngine.next());
+      document.getElementById('btn-tut-practice-now').addEventListener('click', () => TutorialEngine.exit(true));
+
+      document.querySelectorAll('.tutorial-lesson-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          TutorialEngine.selectLesson(btn.getAttribute('data-lesson'));
+        });
+      });
+
+      document.querySelectorAll('.tut-speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          TutorialEngine.setSpeed(btn.getAttribute('data-speed'));
+        });
+      });
+
+      // Modal personalizar números
+      document.getElementById('btn-custom-open').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        openCustomModal();
+      });
+      document.getElementById('btn-custom-close').addEventListener('click', closeCustomModal);
+      document.getElementById('btn-custom-cancel').addEventListener('click', closeCustomModal);
+
+      document.getElementById('custom-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const v1 = parseInt(document.getElementById('input-num1').value, 10);
+        const v2 = parseInt(document.getElementById('input-num2').value, 10);
+        const err = document.getElementById('custom-error');
+
+        if (isNaN(v1) || isNaN(v2)) {
+          err.textContent = 'Por favor, introduce dos números válidos.';
+          err.classList.remove('hidden');
+          return;
+        }
+
+        if (AppState.operation === 'mul') {
+          if (v1 < 1 || v1 > 9999 || v2 < 1 || v2 > 99) {
+            err.textContent = 'El multiplicando debe estar entre 1 y 9999, y el multiplicador entre 1 y 99.';
+            err.classList.remove('hidden');
+            return;
+          }
+          AppState.digits = v2 >= 10 ? 2 : 1;
+        } else {
+          if (v1 < 10 || v1 > 9999 || v2 < 2 || v2 > 99) {
+            err.textContent = 'El dividendo debe estar entre 10 y 9999, y el divisor entre 2 y 99.';
+            err.classList.remove('hidden');
+            return;
+          }
+          if (v1 < v2) {
+            err.textContent = 'El dividendo debe ser mayor o igual que el divisor.';
+            err.classList.remove('hidden');
+            return;
+          }
+          AppState.digits = v2 >= 10 ? 2 : 1;
+        }
+
+        closeCustomModal();
+        SoundFX.correct();
+        startExercise(v1, v2);
+      });
+
+      // Modal resultados y exportación a Excel
+      document.getElementById('btn-export-results').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        SoundFX.pop();
+        openResultsModal();
+      });
+      document.getElementById('btn-open-results-card').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        SoundFX.pop();
+        openResultsModal();
+      });
+      document.getElementById('btn-results-close').addEventListener('click', closeResultsModal);
+      document.getElementById('btn-results-cancel').addEventListener('click', closeResultsModal);
+      document.getElementById('input-student-name').addEventListener('input', (e) => {
+        const check = validateFirstName(e.target.value);
+        if (check.valid) {
+          AppState.studentName = check.name;
+          updateStudentUI();
+        }
+      });
+      document.getElementById('btn-download-excel').addEventListener('click', exportResultsToExcel);
+      document.getElementById('btn-send-drive').addEventListener('click', sendResultsToGoogleDrive);
+      document.getElementById('input-drive-webhook').value = AppState.driveWebhookUrl;
+      document.getElementById('input-drive-webhook').addEventListener('input', (e) => {
+        AppState.driveWebhookUrl = e.target.value.trim();
+        updateDriveSyncPill('idle');
+      });
+
+      document.getElementById('chk-auto-sync-drive').checked = AppState.autoSyncDrive;
+      document.getElementById('chk-auto-sync-drive').addEventListener('change', (e) => {
+        AppState.autoSyncDrive = e.target.checked;
+        updateDriveSyncPill('idle');
+        SoundFX.pop();
+      });
+
+      document.getElementById('btn-toggle-drive-help').addEventListener('click', () => {
+        const helpPanel = document.getElementById('drive-help-panel');
+        helpPanel.classList.toggle('hidden');
+        SoundFX.pop();
+      });
+
+      document.getElementById('btn-copy-script').addEventListener('click', () => {
+        const codeEl = document.getElementById('apps-script-code');
+        if (!codeEl) return;
+        const tempArea = document.createElement('textarea');
+        tempArea.value = codeEl.textContent;
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempArea);
+
+        const copyBtn = document.getElementById('btn-copy-script');
+        copyBtn.textContent = '✅ ¡Código copiado al portapapeles!';
+        SoundFX.correct();
+        setTimeout(() => {
+          copyBtn.textContent = '📋 Copiar código para Google Apps Script';
+        }, 2400);
+      });
+
+      document.getElementById('btn-results-clear').addEventListener('click', () => {
+        if (AppState.practiceHistory.length === 0) return;
+        if (!clearConfirmPending) {
+          clearConfirmPending = true;
+          renderResultsModalContent();
+          return;
+        }
+        AppState.practiceHistory = [];
+        clearConfirmPending = false;
+        updateResultsIndicators();
+        SoundFX.pop();
+        renderResultsModalContent();
+      });
+
+      // Formulario obligatorio de acceso con nombre de pila sin apellidos
+      document.getElementById('welcome-student-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inputEl = document.getElementById('welcome-student-input');
+        const errBox = document.getElementById('welcome-student-error');
+        const errText = document.getElementById('welcome-student-error-text');
+
+        const validation = validateFirstName(inputEl.value);
+        if (!validation.valid) {
+          errText.textContent = validation.message;
+          errBox.classList.remove('hidden');
+          SoundFX.error();
+          inputEl.focus();
+          return;
+        }
+
+        errBox.classList.add('hidden');
+        AppState.studentName = validation.name;
+        AppState.exerciseStartTime = Date.now();
+        updateStudentUI();
+        closeWelcomeStudentModal();
+        SoundFX.correct();
+      });
+
+      document.getElementById('btn-student-badge').addEventListener('click', () => {
+        if (TutorialEngine.isActive()) TutorialEngine.exit();
+        SoundFX.pop();
+        openWelcomeStudentModal();
+      });
+
+      // Arrancar con el ejercicio inicial y solicitar nombre de pila obligatorio
+      startExercise(246, 3);
+      updateResultsIndicators();
+      updateDriveSyncPill('idle');
+      openWelcomeStudentModal();
+    });
+  </script>
+</body>
+</html>
